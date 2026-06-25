@@ -215,3 +215,30 @@
 .animate-toast-slide-in {
   animation: toastSlideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
+
+/* Mobile Typography Booster - Prevent tiny text on smaller screens (max-width: 640px) */
+@media (max-width: 640px) {
+  html {
+    font-size: 15px; /* Boost global root size slightly */
+  }
+
+  /* Boost standard tailwind font sizes dynamically for readability on mobile */
+  .text-\[9px\], .text-\[10px\], .text-\[11px\] {
+    font-size: 11px !important;
+  }
+  .text-xs {
+    font-size: 13.5px !important;
+  }
+  .text-sm {
+    font-size: 15px !important;
+  }
+  .text-base {
+    font-size: 16.5px !important;
+  }
+  
+  /* Ensure form elements and buttons are finger-friendly and readable */
+  input, select, textarea {
+    font-size: 14px !important;
+  }
+}
+

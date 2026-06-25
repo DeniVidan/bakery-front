@@ -136,6 +136,7 @@ export default function CustomerDashboard() {
   const [bakeTimeOfDay, setBakeTimeOfDay] = useState('06:00');
   const [loyaltyStatus, setLoyaltyStatus] = useState(null);
   const [loadingLoyalty, setLoadingLoyalty] = useState(false);
+  const [closedDates, setClosedDates] = useState([]);
 
   const [prevQty, setPrevQty] = useState(0);
   const [badgeAnimate, setBadgeAnimate] = useState(false);
@@ -235,6 +236,14 @@ export default function CustomerDashboard() {
         const bakeTime = data.settings && data.settings.bakeTimeOfDay ? data.settings.bakeTimeOfDay : '06:00';
         setLeadTimeHours(hours);
         setBakeTimeOfDay(bakeTime);
+
+        if (data.settings && data.settings.closedDates) {
+          try {
+            setClosedDates(JSON.parse(data.settings.closedDates));
+          } catch (e) {
+            console.error('Error parsing closedDates:', e);
+          }
+        }
 
         let mode = 'advanced';
         if (data.settings && data.settings.scheduleMode) {
@@ -387,6 +396,11 @@ export default function CustomerDashboard() {
     if (cart.length === 0) return;
     setErrorMessage('');
     setOrderMessage('');
+
+    if (closedDates.includes(selectedSlot)) {
+      setErrorMessage(t('dateFullyBooked', { defaultValue: 'This date is fully booked. Please select another slot.' }));
+      return;
+    }
 
     const payload = {
       pickupSlot: selectedSlot,
@@ -788,9 +802,11 @@ export default function CustomerDashboard() {
                         >
                           {upcomingDates.map((date) => {
                             const yyyymmdd = date.toISOString().split('T')[0];
+                            const isClosed = closedDates.includes(yyyymmdd);
                             return (
-                              <option key={yyyymmdd} value={yyyymmdd}>
+                              <option key={yyyymmdd} value={yyyymmdd} disabled={isClosed}>
                                 {formatBakingDate(date, currentLanguage)}
+                                {isClosed ? ` ${t('fullyBookedSuffix', { defaultValue: '(Fully Booked)' })}` : ''}
                               </option>
                             );
                           })}
@@ -860,7 +876,10 @@ export default function CustomerDashboard() {
                 {orders.map((order) => {
                   const step = getStatusStep(order.status);
                   const itemsCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
-                  const totalPrice = order.items.reduce((sum, item) => sum + (item.productVariant.price * (item.quantity - (item.couponApplied || 0))), 0);
+                  const totalPrice = order.items.reduce((sum, item) => {
+                    const price = (item.priceOverride !== null && item.priceOverride !== undefined) ? item.priceOverride : item.productVariant.price;
+                    return sum + (price * (item.quantity - (item.couponApplied || 0)));
+                  }, 0);
 
                   return (
                     <div 
@@ -951,7 +970,7 @@ export default function CustomerDashboard() {
                                 {t('qty', { defaultValue: 'Qty' })}: {item.quantity}
                                 {item.couponApplied > 0 && (
                                   <span className="block text-[10px] font-medium text-slate-400 line-through text-right">
-                                    ${(item.productVariant.price * item.quantity).toFixed(2)}
+                                    ${((item.priceOverride !== null && item.priceOverride !== undefined ? item.priceOverride : item.productVariant.price) * item.quantity).toFixed(2)}
                                   </span>
                                 )}
                               </span>
@@ -1463,9 +1482,11 @@ export default function CustomerDashboard() {
                   >
                     {upcomingDates.map((date) => {
                       const yyyymmdd = date.toISOString().split('T')[0];
+                      const isClosed = closedDates.includes(yyyymmdd);
                       return (
-                        <option key={yyyymmdd} value={yyyymmdd}>
+                        <option key={yyyymmdd} value={yyyymmdd} disabled={isClosed}>
                           {formatBakingDate(date, currentLanguage)}
+                          {isClosed ? ` ${t('fullyBookedSuffix', { defaultValue: '(Fully Booked)' })}` : ''}
                         </option>
                       );
                     })}

@@ -5,7 +5,8 @@ import {
   Pencil, 
   Trash2, 
   Plus, 
-  ChevronDown 
+  ChevronDown,
+  Copy
 } from 'lucide-react';
 
 export default function SettingsTab({
@@ -84,10 +85,55 @@ export default function SettingsTab({
   setEditingCosts,
   handleEditCostsToggle,
   handleSaveCosts,
-  getUniqueIngredients
+  getUniqueIngredients,
+  isProMode,
+  toggleProMode
 }) {
   return (
     <div className="space-y-6 no-print animate-rise">
+      {/* Interface Mode Card */}
+      <div className="glass-card rounded-3xl p-6 border border-slate-200 dark:border-slate-800/60 shadow-lg max-w-2xl bg-white/40 dark:bg-slate-900/40 backdrop-blur-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">✨</span>
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-800 dark:text-white">
+                {t('interfaceModeTitle', { defaultValue: 'Interface Display Mode' })}
+              </h3>
+              <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5">
+                {isProMode
+                  ? t('proModeDesc', { defaultValue: 'Pro Mode hides helper descriptions and onboarding blocks for a clean, dense operational layout.' })
+                  : t('standardModeDesc', { defaultValue: 'Standard Mode displays full explanations, onboarding tips, and instructions on all views.' })}
+              </p>
+            </div>
+          </div>
+          <div className="flex bg-slate-200/60 dark:bg-slate-950/60 p-0.5 rounded-xl border border-slate-300/40 dark:border-slate-800/40 shrink-0 self-start sm:self-auto shadow-inner">
+            <button
+              type="button"
+              onClick={() => toggleProMode(false)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all duration-250 ${
+                !isProMode
+                  ? 'bg-white dark:bg-slate-900 text-bakery-500 shadow'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+              }`}
+            >
+              📖 {t('standardMode', { defaultValue: 'Standard' })}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleProMode(true)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all duration-250 ${
+                isProMode
+                  ? 'bg-white dark:bg-slate-900 text-bakery-500 shadow'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+              }`}
+            >
+              ⚡ {t('proMode', { defaultValue: 'Pro' })}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="glass-card rounded-3xl p-6 border border-slate-200 dark:border-slate-800/60 shadow-lg max-w-2xl bg-white/40 dark:bg-slate-900/40 backdrop-blur-md">
         <div className="space-y-6">
           
@@ -99,11 +145,13 @@ export default function SettingsTab({
                 <h3 className="text-sm font-bold text-slate-800 dark:text-white">
                   {t('scheduleComplexityTitle', { defaultValue: 'Baking Schedule Mode' })}
                 </h3>
-                <p className="text-[11px] text-slate-500">
-                  {scheduleMode === 'easy'
-                    ? t('easyModeDesc', { defaultValue: 'Easy Mode simplifies scheduling: date overrides are disabled, and only your standard weekly baking days are in effect.' })
-                    : t('advancedModeDesc', { defaultValue: 'Advanced Mode enables the Seasons Planner: date-bounded seasons and special rosters will override weekly baking days.' })}
-                </p>
+                {!isProMode && (
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    {scheduleMode === 'easy'
+                      ? t('easyModeDesc', { defaultValue: 'Easy Mode simplifies scheduling: date overrides are disabled, and only your standard weekly baking days are in effect.' })
+                      : t('advancedModeDesc', { defaultValue: 'Advanced Mode enables the Seasons Planner: date-bounded seasons and special rosters will override weekly baking days.' })}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex bg-slate-200/60 dark:bg-slate-950/60 p-0.5 rounded-xl border border-slate-300/40 dark:border-slate-800/40 shrink-0 self-start sm:self-auto">
@@ -142,9 +190,11 @@ export default function SettingsTab({
                 <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                   <span>📅</span> {t('bakingDaysConfig', { defaultValue: 'Weekly Baking Days' })}
                 </h4>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  {t('bakingDaysDesc', { defaultValue: 'Select which days of the week you bake. Customers will see upcoming dates for these days during checkout.' })}
-                </p>
+                {!isProMode && (
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    {t('bakingDaysDesc', { defaultValue: 'Select which days of the week you bake. Customers will see upcoming dates for these days during checkout.' })}
+                  </p>
+                )}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                   {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => {
                     const isChecked = bakingDays.includes(day);
@@ -728,6 +778,23 @@ export default function SettingsTab({
                           </div>
 
                           <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingRosterId(null);
+                                setRosterName("Copy of " + season.name);
+                                setRosterStartDate('');
+                                setRosterEndDate('');
+                                setRosterDays(season.bakingDays || []);
+                                setRosterTime(season.bakeTime || '06:00');
+                                setRosterCutoff(season.cutoffHours !== undefined && season.cutoffHours !== null ? season.cutoffHours : leadTimeHours);
+                                setShowRosterForm(true);
+                              }}
+                              className="p-2 rounded-xl text-slate-400 hover:text-bakery-500 dark:hover:text-bakery-400 hover:bg-bakery-500/5 transition-all border border-transparent hover:border-bakery-500/10"
+                              title={t('duplicate', { defaultValue: 'Duplicate' })}
+                            >
+                              <Copy className="w-4 h-4" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => {

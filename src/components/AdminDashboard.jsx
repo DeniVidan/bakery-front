@@ -174,6 +174,8 @@ export default function AdminDashboard() {
   const [selectedLoyaltyUser, setSelectedLoyaltyUser] = useState(null);
   const [loyaltyHistory, setLoyaltyHistory] = useState([]);
   const [loadingLoyalty, setLoadingLoyalty] = useState(false);
+  const [loyaltySortKey, setLoyaltySortKey] = useState('stamps');
+  const [loyaltySortOrder, setLoyaltySortOrder] = useState('desc');
   const [leadTimeHours, setLeadTimeHours] = useState(72);
   const [bakeTimeOfDay, setBakeTimeOfDay] = useState('06:00');
   const [localLeadTimeHours, setLocalLeadTimeHours] = useState('72');
@@ -198,9 +200,67 @@ export default function AdminDashboard() {
   useEffect(() => {
     setLocalDoughWasteFactor(String(doughWasteFactor));
   }, [doughWasteFactor]);
+  const isSettingsLoaded = useRef(false);
   const [starterPresetRatio, setStarterPresetRatio] = useState({ 'Standard Sourdough Starter': '1:2:2' });
   const [availableStarterSeed, setAvailableStarterSeed] = useState({ 'Standard Sourdough Starter': 100 });
   const [starterReserve, setStarterReserve] = useState({ 'Standard Sourdough Starter': 100 });
+
+  useEffect(() => {
+    if (!isSettingsLoaded.current) return;
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        await authFetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key: 'availableStarterSeed',
+            value: JSON.stringify(availableStarterSeed)
+          })
+        });
+      } catch (err) {
+        console.error('Error auto-saving availableStarterSeed:', err);
+      }
+    }, 1000);
+    return () => clearTimeout(delayDebounceFn);
+  }, [availableStarterSeed]);
+
+  useEffect(() => {
+    if (!isSettingsLoaded.current) return;
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        await authFetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key: 'starterReserve',
+            value: JSON.stringify(starterReserve)
+          })
+        });
+      } catch (err) {
+        console.error('Error auto-saving starterReserve:', err);
+      }
+    }, 1000);
+    return () => clearTimeout(delayDebounceFn);
+  }, [starterReserve]);
+
+  useEffect(() => {
+    if (!isSettingsLoaded.current) return;
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        await authFetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            key: 'starterPresetRatio',
+            value: JSON.stringify(starterPresetRatio)
+          })
+        });
+      } catch (err) {
+        console.error('Error auto-saving starterPresetRatio:', err);
+      }
+    }, 1000);
+    return () => clearTimeout(delayDebounceFn);
+  }, [starterPresetRatio]);
   const [starters, setStarters] = useState([]);
   const [editingStarterId, setEditingStarterId] = useState(null); // 'new', 'id', or null
   const [tempStarterName, setTempStarterName] = useState('');
@@ -263,6 +323,17 @@ export default function AdminDashboard() {
   const [bulkWhatsappCustomMessages, setBulkWhatsappCustomMessages] = useState({}); // { [userId]: string }
   const [bulkWhatsappCustomPhones, setBulkWhatsappCustomPhones] = useState({}); // { [userId]: string }
   
+  // Global Pro Mode state
+  const [isProMode, setIsProMode] = useState(() => {
+    return localStorage.getItem('isProMode') === 'true';
+  });
+
+  const handleToggleProMode = (val) => {
+    const nextVal = (typeof val === 'boolean') ? val : !isProMode;
+    setIsProMode(nextVal);
+    localStorage.setItem('isProMode', String(nextVal));
+  };
+
   // Selection states
   const [selectedOrdersForBatch, setSelectedOrdersForBatch] = useState([]);
   const [bakeDate, setBakeDate] = useState('');
@@ -286,11 +357,11 @@ export default function AdminDashboard() {
   const [showInternalOrderModal, setShowInternalOrderModal] = useState(false);
   const [internalOrderCustomer, setInternalOrderCustomer] = useState({ name: '', phone: '', email: '' });
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [internalOrderItems, setInternalOrderItems] = useState([{ productVariantId: '', quantity: 1 }]);
+  const [internalOrderItems, setInternalOrderItems] = useState([{ productVariantId: '', quantity: 1, priceOverride: '' }]);
   const [internalOrderSlot, setInternalOrderSlot] = useState('');
 
   const addInternalOrderItemRow = () => {
-    setInternalOrderItems([...internalOrderItems, { productVariantId: '', quantity: 1 }]);
+    setInternalOrderItems([...internalOrderItems, { productVariantId: '', quantity: 1, priceOverride: '' }]);
   };
 
   const updateInternalOrderItemRow = (index, field, value) => {
@@ -305,7 +376,7 @@ export default function AdminDashboard() {
 
   const removeInternalOrderItemRow = (index) => {
     if (internalOrderItems.length === 1) {
-      setInternalOrderItems([{ productVariantId: '', quantity: 1 }]);
+      setInternalOrderItems([{ productVariantId: '', quantity: 1, priceOverride: '' }]);
     } else {
       setInternalOrderItems(internalOrderItems.filter((_, idx) => idx !== index));
     }
@@ -331,7 +402,8 @@ export default function AdminDashboard() {
       pickupSlot: internalOrderSlot,
       items: itemsToSubmit.map(item => ({
         productVariantId: item.productVariantId,
-        quantity: parseInt(item.quantity) || 1
+        quantity: parseInt(item.quantity) || 1,
+        priceOverride: item.priceOverride !== undefined && item.priceOverride !== null && item.priceOverride !== '' ? parseFloat(item.priceOverride) : null
       })),
       internalCustomer: {
         name: internalOrderCustomer.name,
@@ -352,7 +424,7 @@ export default function AdminDashboard() {
         setStatusMsg(t('internalOrderSuccess'));
         setShowInternalOrderModal(false);
         setInternalOrderCustomer({ name: '', phone: '', email: '' });
-        setInternalOrderItems([{ productVariantId: '', quantity: 1 }]);
+        setInternalOrderItems([{ productVariantId: '', quantity: 1, priceOverride: '' }]);
         if (upcomingDates && upcomingDates.length > 0) {
           setInternalOrderSlot(upcomingDates[0].toISOString().split('T')[0]);
         } else {
@@ -360,6 +432,7 @@ export default function AdminDashboard() {
         }
         fetchOrders();
         fetchCalculations('', selectedCalculationBatchId);
+        fetchBatches();
       } else {
         setErrorMessage(data.error || t('internalOrderFailed'));
       }
@@ -1040,6 +1113,32 @@ export default function AdminDashboard() {
               }
             ]);
           }
+
+          if (data.settings.availableStarterSeed) {
+            try {
+              setAvailableStarterSeed(JSON.parse(data.settings.availableStarterSeed));
+            } catch (e) {
+              console.error('Error parsing availableStarterSeed:', e);
+            }
+          }
+          if (data.settings.starterReserve) {
+            try {
+              setStarterReserve(JSON.parse(data.settings.starterReserve));
+            } catch (e) {
+              console.error('Error parsing starterReserve:', e);
+            }
+          }
+          if (data.settings.starterPresetRatio) {
+            try {
+              setStarterPresetRatio(JSON.parse(data.settings.starterPresetRatio));
+            } catch (e) {
+              console.error('Error parsing starterPresetRatio:', e);
+            }
+          }
+
+          setTimeout(() => {
+            isSettingsLoaded.current = true;
+          }, 100);
         }
       }
     } catch (err) {
@@ -1056,6 +1155,15 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       console.error('Error fetching loyalty list:', err);
+    }
+  };
+
+  const handleLoyaltySort = (key) => {
+    if (loyaltySortKey === key) {
+      setLoyaltySortOrder(loyaltySortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setLoyaltySortKey(key);
+      setLoyaltySortOrder('desc');
     }
   };
 
@@ -2142,7 +2250,7 @@ export default function AdminDashboard() {
 
     const revenue = b.orders.reduce((sum, ord) => {
       const orderTotal = ord.items.reduce((acc, item) => {
-        const price = item.productVariant?.price || 0;
+        const price = (item.priceOverride !== null && item.priceOverride !== undefined) ? item.priceOverride : (item.productVariant?.price || 0);
         const qty = item.quantity || 0;
         const coupon = item.couponApplied || 0;
         return acc + price * Math.max(0, qty - coupon);
@@ -2255,7 +2363,7 @@ export default function AdminDashboard() {
     const batchOrders = getBatchOrders();
     return batchOrders.reduce((sum, o) => {
       const orderTotal = o.items.reduce((acc, item) => {
-        const price = item.productVariant?.price || 0;
+        const price = (item.priceOverride !== null && item.priceOverride !== undefined) ? item.priceOverride : (item.productVariant?.price || 0);
         const qty = item.quantity || 0;
         const coupon = item.couponApplied || 0;
         return acc + price * Math.max(0, qty - coupon);
@@ -2673,9 +2781,27 @@ export default function AdminDashboard() {
         setStatusMsg(`Batch status has been successfully updated to ${status}`);
         fetchBatches();
         fetchOrders();
+        fetchCalculations('', selectedCalculationBatchId);
       } else {
         const err = await res.json();
         setErrorMessage(err.error || 'Failed to update batch status.');
+      }
+    } catch (err) {
+      setErrorMessage('Could not connect to server.');
+    }
+  };
+
+  const handleToggleOrdersLimit = async (batchId) => {
+    try {
+      const res = await authFetch(`/api/production/batches/${batchId}/toggle-orders-limit`, {
+        method: 'PUT',
+      });
+      if (res.ok) {
+        setStatusMsg('Batch orders limit updated successfully.');
+        fetchBatches();
+      } else {
+        const err = await res.json();
+        setErrorMessage(err.error || 'Failed to toggle orders limit.');
       }
     } catch (err) {
       setErrorMessage('Could not connect to server.');
@@ -2903,8 +3029,21 @@ export default function AdminDashboard() {
               <LogOut size={14} />
             </button>
           </div>
-          <div className="flex justify-center">
-            <LanguageSwitcher />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => handleToggleProMode()}
+              className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 border ${
+                isProMode 
+                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20' 
+                  : 'bg-slate-800 text-slate-300 border-slate-700/60 hover:bg-slate-700'
+              }`}
+              title={isProMode ? "Switch to Standard Mode" : "Switch to Pro Mode"}
+            >
+              {isProMode ? '⚡ Pro Mode' : '📖 Std Mode'}
+            </button>
+            <div className="flex-1">
+              <LanguageSwitcher />
+            </div>
           </div>
         </div>
       </aside>
@@ -2955,6 +3094,7 @@ export default function AdminDashboard() {
             batches={batches}
             handleBatchFilterChange={handleBatchFilterChange}
             handleUpdateBatchStatus={handleUpdateBatchStatus}
+            handleToggleOrdersLimit={handleToggleOrdersLimit}
             orders={orders}
             setRescheduleOrder={setRescheduleOrder}
             setRescheduleDate={setRescheduleDate}
@@ -2970,6 +3110,7 @@ export default function AdminDashboard() {
             calculateBatchRevenue={calculateBatchRevenue}
             calculateBatchCost={calculateBatchCost}
             getBatchCostItems={getBatchCostItems}
+            isProMode={isProMode}
           />
         )}
 
@@ -3954,6 +4095,7 @@ export default function AdminDashboard() {
             showInternalOrderModal={showInternalOrderModal}
             setShowInternalOrderModal={setShowInternalOrderModal}
             starters={starters}
+            isProMode={isProMode}
           />
         )}
 
@@ -4053,7 +4195,7 @@ export default function AdminDashboard() {
 
                 const batchRevenue = b.orders.reduce((sum, ord) => {
                   const orderTotal = ord.items.reduce((acc, item) => {
-                    const price = item.productVariant?.price || 0;
+                    const price = (item.priceOverride !== null && item.priceOverride !== undefined) ? item.priceOverride : (item.productVariant?.price || 0);
                     const qty = item.quantity || 0;
                     const coupon = item.couponApplied || 0;
                     return acc + price * Math.max(0, qty - coupon);
@@ -4319,32 +4461,32 @@ export default function AdminDashboard() {
               {/* KPI Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Revenue Card */}
-                <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-emerald-50/10 dark:from-slate-900 dark:to-emerald-950/5 shadow-sm">
+                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-emerald-50/10 dark:from-slate-900 dark:to-emerald-950/5 shadow-sm">
                   <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Gross Sales</span>
-                  <div className="text-2xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.revenue.toFixed(2)}</div>
+                  <div className="text-3xl md:text-4xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.revenue.toFixed(2)}</div>
                   <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">Total revenue from filtered bakes</div>
                 </div>
 
                 {/* Costs Card */}
-                <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-rose-50/10 dark:from-slate-900 dark:to-rose-950/5 shadow-sm">
+                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-rose-50/10 dark:from-slate-900 dark:to-rose-950/5 shadow-sm">
                   <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Material Expenses</span>
-                  <div className="text-2xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.cost.toFixed(2)}</div>
+                  <div className="text-3xl md:text-4xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.cost.toFixed(2)}</div>
                   <div className="text-[10px] text-rose-500 font-bold mt-1">Sum of all wholesale ingredient costs</div>
                 </div>
 
                 {/* Net Profit Card */}
-                <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-sky-50/10 dark:from-slate-900 dark:to-sky-950/5 shadow-sm">
+                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-sky-50/10 dark:from-slate-900 dark:to-sky-950/5 shadow-sm">
                   <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Net Profit</span>
-                  <div className={`text-2xl font-black mt-1 ${totalStats.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+                  <div className={`text-3xl md:text-4xl font-black mt-1 ${totalStats.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
                     €{totalStats.profit.toFixed(2)}
                   </div>
                   <div className="text-[10px] text-slate-500 font-bold mt-1">Gross sales minus ingredient costs</div>
                 </div>
 
                 {/* Profit Margin Card */}
-                <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-amber-50/10 dark:from-slate-900 dark:to-amber-950/5 shadow-sm">
+                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-amber-50/10 dark:from-slate-900 dark:to-amber-950/5 shadow-sm">
                   <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Avg Profit Margin</span>
-                  <div className="text-2xl font-black text-slate-800 dark:text-white mt-1">{averageMargin.toFixed(1)}%</div>
+                  <div className="text-3xl md:text-4xl font-black text-slate-800 dark:text-white mt-1">{averageMargin.toFixed(1)}%</div>
                   <div className="text-[10px] text-slate-500 font-bold mt-1">Overall profitability percentage</div>
                 </div>
               </div>
@@ -4486,7 +4628,7 @@ export default function AdminDashboard() {
                                   {(b.orders || []).map((ord) => {
                                     if (!ord) return null;
                                     const oTotal = ord.items ? ord.items.reduce((acc, it) => {
-                                      const price = it?.productVariant?.price || 0;
+                                      const price = (it?.priceOverride !== null && it?.priceOverride !== undefined) ? it.priceOverride : (it?.productVariant?.price || 0);
                                       const qty = it?.quantity || 0;
                                       const coupon = it?.couponApplied || 0;
                                       return acc + price * Math.max(0, qty - coupon);
@@ -5178,12 +5320,40 @@ export default function AdminDashboard() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-800 text-white font-bold uppercase tracking-wider text-[10px]">
-                      <th className="p-4">{t('customerName')}</th>
+                      <th onClick={() => handleLoyaltySort('name')} className="p-4 cursor-pointer select-none hover:bg-slate-700/80 transition-colors">
+                        <div className="flex items-center gap-1">
+                          <span>{t('customerName')}</span>
+                          <span className={loyaltySortKey === 'name' ? 'text-bakery-400 font-extrabold' : 'text-slate-500 font-normal'}>
+                            {loyaltySortKey === 'name' ? (loyaltySortOrder === 'asc' ? ' ▲' : ' ▼') : ' ↕'}
+                          </span>
+                        </div>
+                      </th>
                       <th className="p-4">{t('emailAddr')}</th>
                       <th className="p-4">{t('phoneContact')}</th>
-                      <th className="p-4 text-center">{t('totalBought')}</th>
-                      <th className="p-4 text-center">{t('freeRemaining')} / {t('freeEarned')}</th>
-                      <th className="p-4 text-center">{t('loyaltyProgress')}</th>
+                      <th onClick={() => handleLoyaltySort('totalBought')} className="p-4 cursor-pointer select-none hover:bg-slate-700/80 transition-colors text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <span>{t('totalBought')}</span>
+                          <span className={loyaltySortKey === 'totalBought' ? 'text-bakery-400 font-extrabold' : 'text-slate-500 font-normal'}>
+                            {loyaltySortKey === 'totalBought' ? (loyaltySortOrder === 'asc' ? ' ▲' : ' ▼') : ' ↕'}
+                          </span>
+                        </div>
+                      </th>
+                      <th onClick={() => handleLoyaltySort('freeRemaining')} className="p-4 cursor-pointer select-none hover:bg-slate-700/80 transition-colors text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <span>{t('freeRemaining')} / {t('freeEarned')}</span>
+                          <span className={loyaltySortKey === 'freeRemaining' ? 'text-bakery-400 font-extrabold' : 'text-slate-500 font-normal'}>
+                            {loyaltySortKey === 'freeRemaining' ? (loyaltySortOrder === 'asc' ? ' ▲' : ' ▼') : ' ↕'}
+                          </span>
+                        </div>
+                      </th>
+                      <th onClick={() => handleLoyaltySort('stamps')} className="p-4 cursor-pointer select-none hover:bg-slate-700/80 transition-colors text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <span>{t('loyaltyProgress')}</span>
+                          <span className={loyaltySortKey === 'stamps' ? 'text-bakery-400 font-extrabold' : 'text-slate-500 font-normal'}>
+                            {loyaltySortKey === 'stamps' ? (loyaltySortOrder === 'asc' ? ' ▲' : ' ▼') : ' ↕'}
+                          </span>
+                        </div>
+                      </th>
                       <th className="p-4 text-right">{t('actionsTable')}</th>
                     </tr>
                   </thead>
@@ -5207,6 +5377,33 @@ export default function AdminDashboard() {
                         return (c.name || '').toLowerCase().includes(q) ||
                                (c.email || '').toLowerCase().includes(q) ||
                                (c.phone || '').toLowerCase().includes(q);
+                      }).sort((a, b) => {
+                        if (!loyaltySortKey) return 0;
+                        let valA, valB;
+                        if (loyaltySortKey === 'name') {
+                          valA = (a.name || '').toLowerCase();
+                          valB = (b.name || '').toLowerCase();
+                        } else if (loyaltySortKey === 'totalBought') {
+                          valA = a.totalItemsBought || 0;
+                          valB = b.totalItemsBought || 0;
+                        } else if (loyaltySortKey === 'freeRemaining') {
+                          valA = a.freeRemaining || 0;
+                          valB = b.freeRemaining || 0;
+                        } else if (loyaltySortKey === 'stamps') {
+                          valA = a.currentProgress || 0;
+                          valB = b.currentProgress || 0;
+                        }
+                        
+                        if (valA === valB) return 0;
+                        if (typeof valA === 'string') {
+                          return loyaltySortOrder === 'asc' 
+                            ? valA.localeCompare(valB) 
+                            : valB.localeCompare(valA);
+                        } else {
+                          return loyaltySortOrder === 'asc' 
+                            ? valA - valB 
+                            : valB - valA;
+                        }
                       }).map((c) => (
                         <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 text-slate-700 dark:text-slate-300">
                           <td className="p-4 font-bold">{c.name}</td>
@@ -5906,6 +6103,8 @@ export default function AdminDashboard() {
             handleEditCostsToggle={handleEditCostsToggle}
             handleSaveCosts={handleSaveCosts}
             getUniqueIngredients={getUniqueIngredients}
+            isProMode={isProMode}
+            toggleProMode={handleToggleProMode}
           />
         )}
       </main>
@@ -6391,7 +6590,7 @@ export default function AdminDashboard() {
                           <option key={opt.id} value={opt.id} className="text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950">{opt.label}</option>
                         ))}
                       </select>
-                      <div className="w-20">
+                      <div className="w-16 sm:w-20 shrink-0">
                         <input
                           type="number"
                           required
@@ -6399,6 +6598,17 @@ export default function AdminDashboard() {
                           value={item.quantity}
                           onChange={(e) => updateInternalOrderItemRow(idx, 'quantity', e.target.value)}
                           className="w-full text-xs p-2 border rounded-lg text-center font-black bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 shadow-sm text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none transition"
+                        />
+                      </div>
+                      <div className="w-20 sm:w-24 shrink-0">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder={t('priceOverridePlaceholder', { defaultValue: 'Price €' })}
+                          value={item.priceOverride}
+                          onChange={(e) => updateInternalOrderItemRow(idx, 'priceOverride', e.target.value)}
+                          className="w-full text-xs p-2 border rounded-lg text-center font-bold bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 shadow-sm text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none transition"
                         />
                       </div>
                       <button

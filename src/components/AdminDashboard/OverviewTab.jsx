@@ -43,7 +43,9 @@ export default function OverviewTab({
   setShowMarginBreakdown,
   calculateBatchRevenue,
   calculateBatchCost,
-  getBatchCostItems
+  getBatchCostItems,
+  handleToggleOrdersLimit,
+  isProMode
 }) {
   // Local state for Sourdough Proofing Temperature & Timer Calibrator (persisted in localStorage)
   const [enableTempCalibrator, setEnableTempCalibrator] = useState(() => {
@@ -67,11 +69,147 @@ export default function OverviewTab({
   const adjustedBulkTime = 6.0 / rateMultiplier;
   const adjustedFinalTime = 2.5 / rateMultiplier;
 
+  // Kitchen Focus Mode state variables
+  const [kitchenMode, setKitchenMode] = useState(() => {
+    return localStorage.getItem('kitchenMode') === 'true';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('kitchenMode', kitchenMode);
+  }, [kitchenMode]);
+
+  // Persistent Kitchen checklists state
+  const [kitchenChecklist, setKitchenChecklist] = useState(() => {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith('kcheck-'));
+    const initial = {};
+    for (const k of keys) {
+      initial[k.replace('kcheck-', '')] = localStorage.getItem(k) === 'true';
+    }
+    return initial;
+  });
+
+  const toggleChecklist = (key) => {
+    const newVal = !kitchenChecklist[key];
+    setKitchenChecklist(prev => ({ ...prev, [key]: newVal }));
+    localStorage.setItem(`kcheck-${key}`, String(newVal));
+  };
+
+  const clearChecklistForBatch = (batchId) => {
+    const prefix = `${batchId}-`;
+    const keys = Object.keys(localStorage).filter(k => k.startsWith('kcheck-') && k.includes(prefix));
+    for (const k of keys) {
+      localStorage.removeItem(k);
+    }
+    setKitchenChecklist(prev => {
+      const updated = { ...prev };
+      for (const k of Object.keys(updated)) {
+        if (k.includes(prefix)) {
+          delete updated[k];
+        }
+      }
+      return updated;
+    });
+  };
+
+  // Biological Sourdough Proofing Timers
+  const [bulkTimerSeconds, setBulkTimerSeconds] = useState(null);
+  const [finalTimerSeconds, setFinalTimerSeconds] = useState(null);
+  const [bulkTimerActive, setBulkTimerActive] = useState(false);
+  const [finalTimerActive, setFinalTimerActive] = useState(false);
+
+  // Auto-initialize timers on calculation changes or first start
+  const initializeBulkTimer = () => {
+    const secs = Math.round((enableTempCalibrator ? adjustedBulkTime : 6.0) * 3600);
+    setBulkTimerSeconds(secs);
+    setBulkTimerActive(false);
+  };
+
+  const initializeFinalTimer = () => {
+    const secs = Math.round((enableTempCalibrator ? adjustedFinalTime : 2.5) * 3600);
+    setFinalTimerSeconds(secs);
+    setFinalTimerActive(false);
+  };
+
+  useEffect(() => {
+    if (bulkTimerSeconds === null) {
+      initializeBulkTimer();
+    }
+  }, [adjustedBulkTime, enableTempCalibrator]);
+
+  useEffect(() => {
+    if (finalTimerSeconds === null) {
+      initializeFinalTimer();
+    }
+  }, [adjustedFinalTime, enableTempCalibrator]);
+
+  // Timers countdown tick intervals
+  useEffect(() => {
+    let interval = null;
+    if (bulkTimerActive && bulkTimerSeconds > 0) {
+      interval = setInterval(() => {
+        setBulkTimerSeconds(s => s - 1);
+      }, 1000);
+    } else if (bulkTimerSeconds === 0) {
+      setBulkTimerActive(false);
+    }
+    return () => clearInterval(interval);
+  }, [bulkTimerActive, bulkTimerSeconds]);
+
+  useEffect(() => {
+    let interval = null;
+    if (finalTimerActive && finalTimerSeconds > 0) {
+      interval = setInterval(() => {
+        setFinalTimerSeconds(s => s - 1);
+      }, 1000);
+    } else if (finalTimerSeconds === 0) {
+      setFinalTimerActive(false);
+    }
+    return () => clearInterval(interval);
+  }, [finalTimerActive, finalTimerSeconds]);
+
+  const formatTime = (totalSeconds) => {
+    if (totalSeconds === null || isNaN(totalSeconds)) return '00:00:00';
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+  };
+
   // Helper to format float hours nicely
   const formatDuration = (hours) => {
     const h = Math.floor(hours);
     const m = Math.round((hours - h) * 60);
     return `${h}h ${m}m`;
+  };
+
+  // Helper for status transitions details
+  const getNextStatusDetails = (status) => {
+    switch (status) {
+      case 'DRAFT':
+        return {
+          next: 'IN_PRODUCTION',
+          label: t('startProductionLabel', { defaultValue: 'Start Production ➔' }),
+          color: 'bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/10',
+          desc: t('startProductionDesc', { defaultValue: 'Lock calculations, alert queue' })
+        };
+      case 'IN_PRODUCTION':
+      case 'LOCKED':
+        return {
+          next: 'BAKED',
+          label: t('markAsBakedLabel', { defaultValue: 'Mark Batch as Baked 🔥' }),
+          color: 'bg-sky-500 hover:bg-sky-600 text-white shadow-sky-500/10',
+          desc: t('markAsBakedDesc', { defaultValue: 'Triggers automatic stock deductions' })
+        };
+      case 'BAKED':
+        return {
+          next: 'COMPLETED',
+          label: t('completeAndCloseLabel', { defaultValue: 'Complete & Close Batch 🏁' }),
+          color: 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-500/10',
+          desc: t('completeAndCloseDesc', { defaultValue: 'Closes bakes, archives stats' })
+        };
+      default:
+        return null;
+    }
   };
 
   // Temperature status badges and labels
@@ -89,6 +227,453 @@ export default function OverviewTab({
   } else {
     roomStatus = t('hotKitchenBadge', { defaultValue: 'Very Hot (Extreme Fermentation - Watch Closely!)' });
     roomStatusColor = "text-rose-500 bg-rose-500/5 dark:bg-rose-500/10 border-rose-500/20";
+  }
+
+  const renderKitchenMode = () => {
+    const activeBatch = batches?.find(b => b.id === selectedCalculationBatchId);
+    if (!activeBatch) {
+      return (
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center">
+          <div className="text-5xl mb-4">🧑‍🍳</div>
+          <h2 className="text-xl font-black">{t('noActiveBatchKitchenMode', { defaultValue: 'Please Select a Specific Batch to Enter Kitchen Mode' })}</h2>
+          <button
+            onClick={() => setKitchenMode(false)}
+            className="mt-6 px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold transition"
+          >
+            ✕ {t('exitKitchenMode', { defaultValue: 'Exit Kitchen Mode' })}
+          </button>
+        </div>
+      );
+    }
+
+    const batchOrders = orders?.filter(o => o.batchId === selectedCalculationBatchId) || [];
+    const formattedDate = new Date(activeBatch.date).toLocaleDateString(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric'
+    });
+
+    const nextDetails = getNextStatusDetails(activeBatch.status);
+
+    // Keyed lookup helper for starter override values
+    const getVal = (stateObj, starterName, defaultVal) => {
+      if (typeof stateObj === 'object' && stateObj !== null) {
+        return stateObj[starterName] !== undefined ? stateObj[starterName] : defaultVal;
+      }
+      return stateObj !== undefined && stateObj !== "" ? stateObj : defaultVal;
+    };
+
+    // Calculate sourdough starters breakdown with active overrides applied
+    const startersBreakdown = (calculations?.summary?.startersBreakdown || []).map(sb => {
+      const activeStarterName = starterOverrides?.[sb.name] || sb.name;
+      return {
+        starterName: activeStarterName,
+        starterGrams: sb.grams
+      };
+    });
+
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 p-6 font-sans space-y-6 flex flex-col antialiased no-print select-none">
+        {/* KITCHEN TOP HEADER BAR */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-900 pb-5">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl animate-pulse">🧑‍🍳</span>
+            <div>
+              <h1 className="text-lg font-black tracking-widest text-slate-200 uppercase flex items-center gap-2">
+                BakEngine <span className="text-bakery-500 font-extrabold text-xs px-2 py-0.5 rounded bg-bakery-500/10 border border-bakery-500/30">KITCHEN LIVE</span>
+              </h1>
+              <p className="text-xs text-slate-400 font-semibold mt-0.5">
+                Batch Run {formattedDate} — #{activeBatch.id.slice(0, 8).toUpperCase()} ({activeBatch.status})
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Quick Batch Switcher dropdown inside Kitchen mode */}
+            <select
+              value={selectedCalculationBatchId}
+              onChange={handleBatchFilterChange}
+              className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs font-black text-slate-100 focus:outline-none focus:ring-2 focus:ring-bakery-500 shadow-sm cursor-pointer"
+            >
+              {batches?.filter(b => b.status !== 'COMPLETED').map((b) => {
+                const bDateStr = new Date(b.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+                return (
+                  <option key={b.id} value={b.id}>
+                    📦 {bDateStr} - Run #{b.id.slice(0, 8).toUpperCase()} ({b.status})
+                  </option>
+                );
+              })}
+            </select>
+
+            <button
+              onClick={() => setKitchenMode(false)}
+              className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500 border border-rose-500/20 text-rose-400 hover:text-white text-xs font-black transition duration-200"
+            >
+              ✕ {t('exitKitchenMode', { defaultValue: 'Close Kitchen Mode' })}
+            </button>
+          </div>
+        </div>
+
+        {/* ACTIVE TIMERS & AMBIENT THERMODYNAMICS SECTION */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Temperature Status */}
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800/80 flex flex-col justify-between">
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">THERMOMETER MONITOR</span>
+              <div className="flex items-baseline gap-2 mt-1">
+                <span className="text-3xl font-black text-slate-100">{ambientTemp.toFixed(1)}°C</span>
+                <span className="text-xs text-slate-400 font-bold">({(ambientTemp * 1.8 + 32).toFixed(1)}°F)</span>
+              </div>
+              <p className="text-[11px] font-semibold text-amber-500 mt-2">
+                🌡️ {roomStatus}
+              </p>
+            </div>
+            {/* Ambient Temperature Quick-Slider directly in Kitchen Mode */}
+            <div className="mt-4 pt-4 border-t border-slate-800/60">
+              <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Interactive Temperature Override</label>
+              <input
+                type="range"
+                min="16"
+                max="30"
+                step="0.5"
+                value={ambientTemp}
+                onChange={(e) => setAmbientTemp(parseFloat(e.target.value))}
+                className="w-full accent-bakery-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* Bulk Fermentation Countdown Timer */}
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-3 relative overflow-hidden">
+            {bulkTimerActive && (
+              <div className="absolute top-0 left-0 w-full h-0.5 bg-amber-500 animate-pulse" />
+            )}
+            <div className="flex justify-between items-center">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                🍞 Bulk Fermentation Countdown
+              </span>
+              <button
+                onClick={initializeBulkTimer}
+                className="text-[9px] font-bold text-slate-400 hover:text-white uppercase transition"
+              >
+                Reset Timer
+              </button>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-4xl font-extrabold text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.15)]">
+                {formatTime(bulkTimerSeconds)}
+              </span>
+              <button
+                onClick={() => setBulkTimerActive(!bulkTimerActive)}
+                className={`w-12 h-12 rounded-full flex items-center justify-center font-black text-lg transition duration-150 active:scale-95 ${bulkTimerActive ? 'bg-amber-500/10 border border-amber-500/40 text-amber-400 hover:bg-amber-500/20' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'}`}
+              >
+                {bulkTimerActive ? '⏸' : '▶'}
+              </button>
+            </div>
+            <p className="text-[10px] font-semibold text-slate-400">
+              Target Mixing Time: <strong>{formatDuration(enableTempCalibrator ? adjustedBulkTime : 6.0)}</strong> (thermodynamic kinetics adjusted)
+            </p>
+          </div>
+
+          {/* Final Proof Countdown Timer */}
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800/80 space-y-3 relative overflow-hidden">
+            {finalTimerActive && (
+              <div className="absolute top-0 left-0 w-full h-0.5 bg-sky-500 animate-pulse" />
+            )}
+            <div className="flex justify-between items-center">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                ❄️ Final Proof Countdown
+              </span>
+              <button
+                onClick={initializeFinalTimer}
+                className="text-[9px] font-bold text-slate-400 hover:text-white uppercase transition"
+              >
+                Reset Timer
+              </button>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-4xl font-extrabold text-sky-400 drop-shadow-[0_0_10px_rgba(56,189,248,0.15)]">
+                {formatTime(finalTimerSeconds)}
+              </span>
+              <button
+                onClick={() => setFinalTimerActive(!finalTimerActive)}
+                className={`w-12 h-12 rounded-full flex items-center justify-center font-black text-lg transition duration-150 active:scale-95 ${finalTimerActive ? 'bg-sky-500/10 border border-sky-500/40 text-sky-400 hover:bg-sky-500/20' : 'bg-sky-500 text-slate-950 hover:bg-sky-400'}`}
+              >
+                {finalTimerActive ? '⏸' : '▶'}
+              </button>
+            </div>
+            <p className="text-[10px] font-semibold text-slate-400">
+              Target Proofing Time: <strong>{formatDuration(enableTempCalibrator ? adjustedFinalTime : 2.5)}</strong> (thermodynamic kinetics adjusted)
+            </p>
+          </div>
+        </div>
+
+        {/* MAIN SPLIT COLUMNS LAYOUT */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* LEFT COLUMN: MIXING AND PREP TASKS */}
+          <div className="space-y-6">
+            {/* Task 1: Starter Feeding Checklist */}
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                  <span className="bg-bakery-500 text-slate-950 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black">1</span>
+                  Sourdough Starter Feeding Prep
+                </h3>
+                <button
+                  onClick={() => clearChecklistForBatch(`${activeBatch.id}-starter`)}
+                  className="text-[9px] font-bold text-slate-500 hover:text-slate-300"
+                >
+                  Clear Checklist
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {startersBreakdown && startersBreakdown.length > 0 ? (
+                  startersBreakdown.map((item) => {
+                    const checkKey = `${activeBatch.id}-starter-${item.starterName}`;
+                    const isChecked = !!kitchenChecklist[checkKey];
+                    const seedVal = parseFloat(getVal(availableStarterSeed, item.starterName, 100)) || 0;
+                    const reserveVal = parseFloat(getVal(starterReserve, item.starterName, 100)) || 0;
+                    const ratioStr = getVal(starterPresetRatio, item.starterName, '1:2:2');
+
+                    // Math scaling
+                    const parts = ratioStr.split(':').map(Number);
+                    const totalParts = parts.reduce((acc, c) => acc + (c || 0), 0);
+                    const totalTarget = item.starterGrams + reserveVal;
+                    const scaleFactor = totalTarget / totalParts;
+                    const reqSeed = parts[0] * scaleFactor;
+                    const reqFlour = parts[1] * scaleFactor;
+                    const reqWater = parts[2] * scaleFactor;
+
+                    return (
+                      <div
+                        key={item.starterName}
+                        onClick={() => toggleChecklist(checkKey)}
+                        className={`p-4 rounded-xl border transition cursor-pointer flex items-center justify-between ${isChecked ? 'bg-slate-900/40 border-slate-850/60 opacity-50' : 'bg-slate-950 border-slate-800 hover:border-slate-700'}`}
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-lg ${isChecked ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-slate-900 border-slate-800 text-slate-500'}`}>
+                            {isChecked ? '✓' : '🌾'}
+                          </div>
+                          <div>
+                            <h4 className={`text-sm font-extrabold ${isChecked ? 'line-through text-slate-500' : 'text-slate-200'}`}>
+                              {item.starterName}
+                            </h4>
+                            <p className="text-[11px] text-slate-400 font-medium mt-1 leading-relaxed">
+                              Required: <strong className="text-slate-200">{Math.round(reqSeed)}g</strong> Seed + <strong className="text-slate-200">{Math.round(reqFlour)}g</strong> Flour + <strong className="text-slate-200">{Math.round(reqWater)}g</strong> Water
+                            </p>
+                          </div>
+                        </div>
+                        <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded ${isChecked ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-900 text-slate-400'}`}>
+                          {isChecked ? 'Fed' : 'Feed'}
+                        </span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="text-xs text-slate-500 text-center py-4">{t('noStartersInBatch', { defaultValue: 'No active starters required in this batch.' })}</div>
+                )}
+              </div>
+            </div>
+
+            {/* Task 2: Single Bowl Bulk Mix Checklist */}
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                  <span className="bg-bakery-500 text-slate-950 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black">2</span>
+                  Mixing Bowl Scale & Weights
+                </h3>
+                <button
+                  onClick={() => clearChecklistForBatch(`${activeBatch.id}-mix`)}
+                  className="text-[9px] font-bold text-slate-500 hover:text-slate-300"
+                >
+                  Clear Checklist
+                </button>
+              </div>
+
+              {calculations ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Flours scale weights */}
+                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                    <span className="text-[10px] font-black tracking-widest text-slate-500 uppercase">FLOUR COMPOSITION WEIGHTS</span>
+                    <div className="space-y-2">
+                      {Object.entries(calculations.ingredients.floursBreakdown).map(([name, grams]) => {
+                        const checkKey = `${activeBatch.id}-mix-flour-${name}`;
+                        const isChecked = !!kitchenChecklist[checkKey];
+                        return (
+                          <div
+                            key={name}
+                            onClick={() => toggleChecklist(checkKey)}
+                            className={`flex items-center justify-between p-2 rounded border cursor-pointer select-none transition ${isChecked ? 'border-emerald-500/20 bg-emerald-500/5 text-slate-500 opacity-60' : 'border-slate-800 bg-slate-900/40 hover:border-slate-700'}`}
+                          >
+                            <span className={`text-[11px] font-extrabold ${isChecked ? 'line-through text-slate-500' : 'text-slate-300'}`}>{name}</span>
+                            <span className="font-mono text-xs font-black">{Math.round(grams)}g</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Core scaling items */}
+                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                    <span className="text-[10px] font-black tracking-widest text-slate-500 uppercase">CORE LIQUIDS & MINORS</span>
+                    <div className="space-y-2">
+                      {[
+                        { name: 'Water', value: calculations.ingredients.water },
+                        { name: 'Sourdough Starter', value: calculations.ingredients.starter },
+                        { name: 'Fine Salt', value: calculations.ingredients.salt }
+                      ].map((item) => {
+                        const checkKey = `${activeBatch.id}-mix-core-${item.name}`;
+                        const isChecked = !!kitchenChecklist[checkKey];
+                        return (
+                          <div
+                            key={item.name}
+                            onClick={() => toggleChecklist(checkKey)}
+                            className={`flex items-center justify-between p-2 rounded border cursor-pointer select-none transition ${isChecked ? 'border-emerald-500/20 bg-emerald-500/5 text-slate-500 opacity-60' : 'border-slate-800 bg-slate-900/40 hover:border-slate-700'}`}
+                          >
+                            <span className={`text-[11px] font-extrabold ${isChecked ? 'line-through text-slate-500' : 'text-slate-300'}`}>{item.name}</span>
+                            <span className="font-mono text-xs font-black">{Math.round(item.value)}g</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs text-slate-500 text-center py-4">{t('noCalculationDataAvailable', { defaultValue: 'No calculations compiled yet.' })}</div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: ORDERS, ADVANCEMENT & PACKAGING */}
+          <div className="space-y-6">
+            {/* Task 3: One-Tap Batch Status Advancer */}
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <div className="border-b border-slate-800/80 pb-2 flex justify-between items-center">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                  <span className="bg-bakery-500 text-slate-950 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black">3</span>
+                  Batch Workflow Pipeline Advancer
+                </h3>
+                {['BAKED', 'COMPLETED'].includes(activeBatch.status) && (
+                  <span className="text-[9px] font-black uppercase bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">
+                    📦 Inventory Deducted
+                  </span>
+                )}
+              </div>
+
+              {nextDetails ? (
+                <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                  <div>
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-0.5">CURRENT STAGE</span>
+                    <span className="text-xs font-black text-slate-300 uppercase bg-slate-900 px-2.5 py-1 rounded border border-slate-800">
+                      {activeBatch.status}
+                    </span>
+                  </div>
+                  <div className="pt-2">
+                    <button
+                      onClick={() => handleUpdateBatchStatus(activeBatch.id, nextDetails.next)}
+                      className={`w-full py-3.5 px-4 rounded-xl font-black text-xs tracking-wider uppercase transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 shadow-lg ${nextDetails.color}`}
+                    >
+                      {nextDetails.label}
+                    </button>
+                    {!isProMode && (
+                      <p className="text-[10px] text-slate-400 text-center mt-2 font-medium italic">
+                        ℹ️ {nextDetails.desc}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/10 text-center space-y-2">
+                  <div className="text-3xl">🏁</div>
+                  <h4 className="text-xs font-black text-emerald-400 uppercase tracking-wider">Batch Closed & Completed</h4>
+                  {!isProMode && (
+                    <p className="text-[10px] text-slate-400">
+                      This run is archived. Recipes costed, stock deducted, packing finalized.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Task 4: Baking & Packaging List (Customers orders checkboxes) */}
+            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                  <span className="bg-bakery-500 text-slate-950 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black">4</span>
+                  Customer Packing & Checkout Sheet
+                </h3>
+                <button
+                  onClick={() => clearChecklistForBatch(`${activeBatch.id}-order`)}
+                  className="text-[9px] font-bold text-slate-500 hover:text-slate-300"
+                >
+                  Clear Checklist
+                </button>
+              </div>
+
+              <div className="space-y-4 max-h-[450px] overflow-y-auto pr-2 custom-scrollbar">
+                {batchOrders.length > 0 ? (
+                  batchOrders.map((o) => (
+                    <div key={o.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800/80 space-y-3">
+                      {/* Customer info header */}
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-full bg-bakery-500 text-slate-950 flex items-center justify-center text-[10px] font-black">
+                            {o.user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <span className="text-xs font-black text-slate-200 block">{o.user.name}</span>
+                            <span className="text-[9px] text-slate-500 block">{o.user.phone || o.user.email}</span>
+                          </div>
+                        </div>
+                        {o.pickupSlot && (
+                          <span className="text-[9px] font-bold text-amber-500 bg-amber-500/5 px-2 py-0.5 rounded border border-amber-500/10">
+                            🕒 {formatSlotLabel(o.pickupSlot)}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Item bakes checkboxes */}
+                      <div className="space-y-1.5 pt-2 border-t border-slate-900">
+                        {o.items.map((item) => {
+                          const checkKey = `${activeBatch.id}-order-${o.id}-${item.id}`;
+                          const isChecked = !!kitchenChecklist[checkKey];
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={() => toggleChecklist(checkKey)}
+                              className={`p-3 rounded-lg border flex items-center justify-between cursor-pointer transition select-none ${isChecked ? 'bg-slate-900/30 border-slate-850 opacity-50' : 'bg-slate-900 border-slate-800 hover:border-slate-700'}`}
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className={`w-5 h-5 rounded border flex items-center justify-center text-[11px] ${isChecked ? 'bg-emerald-500 border-emerald-500 text-slate-950 font-black' : 'border-slate-700 text-transparent'}`}>
+                                  ✓
+                                </div>
+                                <span className={`text-[11px] font-bold ${isChecked ? 'line-through text-slate-500' : 'text-slate-300'}`}>
+                                  {item.productVariant.product.name} ({item.productVariant.size})
+                                </span>
+                              </div>
+                              <span className="font-mono text-xs font-black text-bakery-400">
+                                x{item.quantity}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-xs text-slate-500 text-center py-4">{t('noOrdersInBatch', { defaultValue: 'No orders linked to this batch.' })}</div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  if (kitchenMode) {
+    return renderKitchenMode();
   }
 
   return (
@@ -164,6 +749,16 @@ export default function OverviewTab({
             <RotateCw size={13} className={loading ? 'animate-spin text-amber-500' : 'text-slate-400'} />
             {t('refreshEngine', { defaultValue: 'Sync Engine' })}
           </button>
+
+          {selectedCalculationBatchId && selectedCalculationBatchId !== 'all' && (
+            <button
+              onClick={() => setKitchenMode(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-bakery-600 hover:bg-bakery-700 text-white text-xs font-black transition duration-150 active:scale-95 shadow-md shadow-bakery-600/10"
+            >
+              <span>🧑‍🍳</span>
+              {t('kitchenModeButton', { defaultValue: 'Kitchen Mode' })}
+            </button>
+          )}
         </div>
       </div>
 
@@ -345,21 +940,21 @@ export default function OverviewTab({
                 <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-850 animate-rise">
                   {/* Financial values grid */}
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="p-3 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                    <div className="p-5 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
                       <span className="text-[9px] uppercase font-extrabold tracking-wider text-slate-400 block">{t('grossSales', { defaultValue: 'Gross Sales' })}</span>
-                      <span className="text-sm font-black text-slate-800 dark:text-slate-100 mt-1 block">
+                      <span className="text-2xl md:text-3xl font-black text-slate-800 dark:text-slate-100 mt-2 block">
                         € {calculateBatchRevenue().toFixed(2)}
                       </span>
                     </div>
-                    <div className="p-3 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                    <div className="p-5 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
                       <span className="text-[9px] uppercase font-extrabold tracking-wider text-slate-400 block">{t('ingredientCost', { defaultValue: 'Ingredient Cost' })}</span>
-                      <span className="text-sm font-black text-slate-800 dark:text-slate-100 mt-1 block text-rose-500">
+                      <span className="text-2xl md:text-3xl font-black text-rose-500 mt-2 block">
                         - € {calculateBatchCost().toFixed(2)}
                       </span>
                     </div>
-                    <div className="p-3 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                    <div className="p-5 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
                       <span className="text-[9px] uppercase font-extrabold tracking-wider text-slate-400 block">{t('projectedProfit', { defaultValue: 'Projected Net Profit' })}</span>
-                      <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-1 block">
+                      <span className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-2 block">
                         € {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}
                       </span>
                     </div>
@@ -906,9 +1501,11 @@ export default function OverviewTab({
 
               {enableTempCalibrator && (
                 <div className="space-y-3 animate-rise">
-                  <p className="text-[10px] text-slate-400 max-w-xl">
-                    {t('tempCalibratorDesc', { defaultValue: 'Adjusts sourdough fermentation estimates using biology-based thermodynamics. baseline room temperature is 21.0°C.' })}
-                  </p>
+                  {!isProMode && (
+                    <p className="text-[10px] text-slate-400 max-w-xl">
+                      {t('tempCalibratorDesc', { defaultValue: 'Adjusts sourdough fermentation estimates using biology-based thermodynamics. baseline room temperature is 21.0°C.' })}
+                    </p>
+                  )}
                   <div className="flex items-center gap-4">
                     <input
                       type="range"
@@ -1153,9 +1750,16 @@ export default function OverviewTab({
                 {(() => {
                   const b = batches.find(x => x.id === selectedCalculationBatchId);
                   return b ? (
-                    <span className="text-[10px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700/50">
-                      Batch Status: <strong className="font-mono text-bakery-600 dark:text-bakery-400">{b.status}</strong>
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {['BAKED', 'COMPLETED'].includes(b.status) && (
+                        <span className="text-[9px] font-black uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20">
+                          📦 {t('inventoryDeductedBadge', { defaultValue: 'Inventory Deducted' })}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-lg border border-slate-200/50 dark:border-slate-700/50">
+                        Batch Status: <strong className="font-mono text-bakery-600 dark:text-bakery-400">{b.status}</strong>
+                      </span>
+                    </div>
                   ) : null;
                 })()}
               </div>
@@ -1166,9 +1770,93 @@ export default function OverviewTab({
 
                 const batchOrders = orders.filter(o => o.batchId === selectedCalculationBatchId);
 
-                return (
-                  <div className="space-y-4 animate-rise">
-                    {/* Batch Status Flow */}
+                  return (
+                    <div className="space-y-4 animate-rise">
+                      {/* Batch Orders Limit Toggle Control */}
+                      <div className={`p-4 rounded-2xl border shadow-sm space-y-3 transition-all duration-300 ${
+                        b.ordersClosed 
+                          ? 'border-rose-500/20 bg-rose-500/[0.02] dark:bg-rose-950/[0.05]' 
+                          : 'border-emerald-500/20 bg-emerald-500/[0.02] dark:bg-emerald-950/[0.05]'
+                      }`}>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                            🛒 {t('batchOrdersLimitControl', { defaultValue: 'Batch Ordering Status' })}
+                          </span>
+                          <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border transition-all duration-300 ${
+                            b.ordersClosed 
+                              ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' 
+                              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          }`}>
+                            {b.ordersClosed 
+                              ? `🔒 ${t('ordersClosedFullyBooked', { defaultValue: 'Orders Closed / Fully Booked' })}` 
+                              : `🔓 ${t('ordersOpenAccepting', { defaultValue: 'Accepting Customer Orders' })}`
+                            }
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handleToggleOrdersLimit(b.id)}
+                          className={`w-full py-2.5 px-4 rounded-xl font-black text-xs tracking-wider uppercase transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 shadow-md ${
+                            b.ordersClosed 
+                              ? 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-emerald-500/20' 
+                              : 'bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white shadow-rose-500/20'
+                          }`}
+                        >
+                          {b.ordersClosed 
+                            ? `🔓 ${t('allowCustomerOrders', { defaultValue: 'Allow Customer Orders' })}` 
+                            : `🔒 ${t('stopBatchOrders', { defaultValue: 'Stop Batch Orders (Close)' })}`
+                          }
+                        </button>
+                        {!isProMode && (
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400 text-center font-medium italic mt-2">
+                            ℹ️ {b.ordersClosed 
+                              ? t('ordersClosedHelpText', { defaultValue: 'Customers see this date as "Fully Booked". Selecting it is disabled, and submissions are blocked.' })
+                              : t('ordersOpenHelpText', { defaultValue: 'Customers can place new orders for this pickup date in the client dashboard.' })
+                            }
+                          </p>
+                        )}
+                      </div>
+ 
+                      {/* Task 3: One-Tap Batch Status Advancer */}
+                      {(() => {
+                        const nextDetails = getNextStatusDetails(b.status);
+                        return nextDetails ? (
+                          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/10 border border-slate-200/50 dark:border-slate-800/50 shadow-sm space-y-3">
+                            <div className="flex justify-between items-center">
+                              <span className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                                {t('oneTapAdvancerTitle', { defaultValue: 'Quick Workflow Advancer' })}
+                              </span>
+                              <span className="text-[9px] font-extrabold text-slate-400 dark:text-slate-500 uppercase bg-slate-100 dark:bg-slate-900/60 px-2.5 py-0.5 rounded-lg border border-slate-200/50 dark:border-slate-800/50">
+                                {t('currentStage', { defaultValue: 'CURRENT STAGE: ' })}{b.status}
+                              </span>
+                            </div>
+                            <button
+                              onClick={() => handleUpdateBatchStatus(b.id, nextDetails.next)}
+                              className={`w-full py-3 px-4 rounded-xl font-black text-xs tracking-wider uppercase transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 shadow-md ${nextDetails.color}`}
+                            >
+                              {nextDetails.label}
+                            </button>
+                            {!isProMode && (
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 text-center font-medium italic">
+                                ℹ️ {nextDetails.desc}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 text-center space-y-1">
+                            <div className="text-xl">🏁</div>
+                            <h4 className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                              {t('batchClosedAndCompletedTitle', { defaultValue: 'Batch Closed & Completed' })}
+                            </h4>
+                            {!isProMode && (
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                                {t('batchClosedAndCompletedDesc', { defaultValue: 'This run is archived. Recipes costed, stock deducted, packing finalized.' })}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      {/* Batch Status Flow */}
                     <div className="p-4 rounded-2xl bg-white/40 dark:bg-slate-900/20 border border-slate-200/50 dark:border-slate-800/50 shadow-sm space-y-2">
                       <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                         {t('batchStatusFlow', { defaultValue: 'Batch Status Pipeline' })}
@@ -1200,6 +1888,17 @@ export default function OverviewTab({
 
                     {/* Batch Linked Orders Table */}
                     <div className="glass-panel rounded-2xl border border-slate-200/50 dark:border-slate-800/50 overflow-hidden shadow-sm">
+                      <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/40 border-b border-slate-200/50 dark:border-slate-800/50">
+                        <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                          {t('linkedOrdersAndPacking', { defaultValue: 'Linked Orders & Packing Checklist' })}
+                        </span>
+                        <button
+                          onClick={() => clearChecklistForBatch(`${b.id}-order`)}
+                          className="text-[9px] font-extrabold text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 transition"
+                        >
+                          🧹 {t('clearPackingChecklist', { defaultValue: 'Clear Checklist' })}
+                        </button>
+                      </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
@@ -1237,12 +1936,25 @@ export default function OverviewTab({
                                     )}
                                   </td>
                                   <td className="p-3">
-                                    <div className="space-y-0.5">
-                                      {o.items.map((item) => (
-                                        <div key={item.id} className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                                          {item.productVariant.product.name} ({item.productVariant.size}) x <strong className="text-bakery-600 dark:text-bakery-400">{item.quantity}</strong>
-                                        </div>
-                                      ))}
+                                    <div className="space-y-1">
+                                      {o.items.map((item) => {
+                                        const checkKey = `${b.id}-order-${o.id}-${item.id}`;
+                                        const isChecked = !!kitchenChecklist[checkKey];
+                                        return (
+                                          <div
+                                            key={item.id}
+                                            onClick={() => toggleChecklist(checkKey)}
+                                            className={`flex items-center gap-2 py-1 px-2 rounded cursor-pointer select-none transition ${isChecked ? 'bg-emerald-500/5 dark:bg-emerald-500/10 text-slate-400 dark:text-slate-500 line-through opacity-60' : 'hover:bg-slate-100 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'}`}
+                                          >
+                                            <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center text-[8px] transition flex-shrink-0 ${isChecked ? 'bg-emerald-500 border-emerald-500 text-white font-black' : 'border-slate-300 dark:border-slate-700 text-transparent'}`}>
+                                              ✓
+                                            </div>
+                                            <span className="text-[10px] font-semibold">
+                                              {item.productVariant.product.name} ({item.productVariant.size}) x <strong className="text-bakery-600 dark:text-bakery-400 font-extrabold">{item.quantity}</strong>
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
                                     </div>
                                   </td>
                                   <td className="p-3">
