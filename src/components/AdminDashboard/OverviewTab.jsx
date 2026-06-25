@@ -497,7 +497,9 @@ export default function OverviewTab({
                   <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
                     <span className="text-[10px] font-black tracking-widest text-slate-500 uppercase">FLOUR COMPOSITION WEIGHTS</span>
                     <div className="space-y-2">
-                      {Object.entries(calculations.ingredients.floursBreakdown).map(([name, grams]) => {
+                      {(calculations.summary?.floursBreakdown || []).map((fb) => {
+                        const name = fb.name;
+                        const grams = fb.grams;
                         const checkKey = `${activeBatch.id}-mix-flour-${name}`;
                         const isChecked = !!kitchenChecklist[checkKey];
                         return (
@@ -519,9 +521,9 @@ export default function OverviewTab({
                     <span className="text-[10px] font-black tracking-widest text-slate-500 uppercase">CORE LIQUIDS & MINORS</span>
                     <div className="space-y-2">
                       {[
-                        { name: 'Water', value: calculations.ingredients.water },
-                        { name: 'Sourdough Starter', value: calculations.ingredients.starter },
-                        { name: 'Fine Salt', value: calculations.ingredients.salt }
+                        { name: 'Water', value: calculations.summary?.totalWaterGrams || 0 },
+                        { name: 'Sourdough Starter', value: calculations.summary?.totalStarterGrams || 0 },
+                        { name: 'Fine Salt', value: calculations.summary?.totalSaltGrams || 0 }
                       ].map((item) => {
                         const checkKey = `${activeBatch.id}-mix-core-${item.name}`;
                         const isChecked = !!kitchenChecklist[checkKey];

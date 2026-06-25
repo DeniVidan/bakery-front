@@ -904,7 +904,8 @@ export default function AdminDashboard() {
 
   const fetchBatches = async () => {
     try {
-      const res = await authFetch('/api/production/batches');
+      const isBatchesTab = activeTab === 'batches';
+      const res = await authFetch(`/api/production/batches${!isBatchesTab ? '?light=true' : ''}`);
       if (res.ok) {
         const data = await res.json();
         setBatches(data.batches);
