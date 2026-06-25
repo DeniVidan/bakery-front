@@ -1790,6 +1790,32 @@ export default function AdminDashboard() {
     }
   };
 
+  // Update order items (quantities and price overrides)
+  const handleUpdateOrderItems = async (orderId, updatedItems) => {
+    try {
+      const res = await authFetch(`/api/orders/${orderId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: updatedItems })
+      });
+
+      if (res.ok) {
+        setStatusMsg('Order items and prices updated successfully!');
+        await fetchOrders();
+        await fetchBatches();
+        fetchCalculations('', selectedCalculationBatchId);
+        return { success: true };
+      } else {
+        const err = await res.json();
+        setErrorMessage(err.error || 'Failed to update order items and prices');
+        return { success: false, error: err.error };
+      }
+    } catch (err) {
+      setErrorMessage('Could not connect to database.');
+      return { success: false, error: 'Could not connect to database.' };
+    }
+  };
+
   // Create/Update Product
   const saveProduct = async () => {
     if (!newProduct.name || !newProduct.description) {
@@ -4097,6 +4123,7 @@ export default function AdminDashboard() {
             setShowInternalOrderModal={setShowInternalOrderModal}
             starters={starters}
             isProMode={isProMode}
+            handleUpdateOrderItems={handleUpdateOrderItems}
           />
         )}
 

@@ -20,7 +20,9 @@ import {
   Clock, 
   CheckSquare, 
   Square,
-  AlertCircle
+  AlertCircle,
+  Edit3,
+  Tag
 } from 'lucide-react';
 
 export default function OrdersTab({
@@ -48,11 +50,28 @@ export default function OrdersTab({
   handleOrderStatus,
   showInternalOrderModal,
   setShowInternalOrderModal,
-  starters = []
+  starters = [],
+  handleUpdateOrderItems
 }) {
   // Local States
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  
+  // Edit Order States
+  const [editingOrder, setEditingOrder] = useState(null);
+  const [editItemsList, setEditItemsList] = useState([]);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editError, setEditError] = useState('');
+
+  // Helper to calculate total order price
+  const getOrderTotal = (order) => {
+    return (order.items || []).reduce((acc, item) => {
+      const price = (item.priceOverride !== null && item.priceOverride !== undefined) ? item.priceOverride : (item.productVariant?.price || 0);
+      const qty = item.quantity || 0;
+      const coupon = item.couponApplied || 0;
+      return acc + price * Math.max(0, qty - coupon);
+    }, 0);
+  };
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('bakery_orders_view_mode') || 'list';
   });
@@ -501,9 +520,12 @@ export default function OrdersTab({
 
                         {/* 2. Order short-ID and timestamp */}
                         <td className="p-4">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-extrabold text-slate-800 dark:text-slate-100 font-mono tracking-tight">
                               #{o.id.slice(0, 8).toUpperCase()}
+                            </span>
+                            <span className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded-lg font-black font-mono shadow-sm">
+                              €{getOrderTotal(o).toFixed(2)}
                             </span>
                             <button
                               onClick={() => toggleRowExpansion(o.id)}
@@ -743,6 +765,23 @@ export default function OrdersTab({
                                   >
                                     🕒 Reschedule Baking Day
                                   </button>
+                                  <button
+                                    onClick={() => {
+                                      setEditingOrder(o);
+                                      setEditItemsList(o.items.map(item => ({
+                                        id: item.id,
+                                        productVariantId: item.productVariantId,
+                                        productVariant: item.productVariant,
+                                        quantity: item.quantity,
+                                        priceOverride: item.priceOverride !== null && item.priceOverride !== undefined ? item.priceOverride : '',
+                                        couponApplied: item.couponApplied || 0
+                                      })));
+                                      setEditError('');
+                                    }}
+                                    className="py-1.5 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500 text-amber-800 hover:text-white border border-amber-200 dark:border-amber-900/30 font-extrabold flex items-center gap-1 text-[10px] transition hover:scale-[1.02] active:scale-95"
+                                  >
+                                    <Edit3 size={11} /> Edit Items & Prices
+                                  </button>
                                 </div>
                               </div>
 
@@ -786,9 +825,12 @@ export default function OrdersTab({
                   
                   {/* Card Header: Order Short ID + Batch Checkbox */}
                   <div className="flex items-center justify-between pb-3 border-b border-slate-150 dark:border-slate-850">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-black text-slate-800 dark:text-slate-100 font-mono">
                         #{o.id.slice(0, 8).toUpperCase()}
+                      </span>
+                      <span className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded-lg font-black font-mono shadow-sm">
+                        €{getOrderTotal(o).toFixed(2)}
                       </span>
                       {o.pickupSlot && (
                         <span className="text-[8px] uppercase tracking-wider font-extrabold bg-amber-500/10 text-amber-700 dark:text-amber-400 py-0.5 px-2 rounded-md border border-amber-500/20">
@@ -945,6 +987,24 @@ export default function OrdersTab({
                     >
                       <Settings size={13} />
                     </button>
+                    <button
+                      onClick={() => {
+                        setEditingOrder(o);
+                        setEditItemsList(o.items.map(item => ({
+                          id: item.id,
+                          productVariantId: item.productVariantId,
+                          productVariant: item.productVariant,
+                          quantity: item.quantity,
+                          priceOverride: item.priceOverride !== null && item.priceOverride !== undefined ? item.priceOverride : '',
+                          couponApplied: item.couponApplied || 0
+                        })));
+                        setEditError('');
+                      }}
+                      className="p-2 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-200/50 dark:border-amber-800/30 rounded-xl hover:bg-amber-500 hover:text-white transition duration-200 hover:scale-[1.05] active:scale-95"
+                      title="Edit Order Items & Prices"
+                    >
+                      <Edit3 size={13} />
+                    </button>
                   </div>
 
                   <div className="flex gap-1">
@@ -970,6 +1030,198 @@ export default function OrdersTab({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* SECTION 5: EDIT ITEMS & PRICES MODAL OVERLAY */}
+      {editingOrder && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl animate-scale-in">
+            {/* Modal Header */}
+            <div className="bg-slate-900 dark:bg-slate-950 p-6 text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black uppercase tracking-wide flex items-center gap-2">
+                  <Edit3 size={18} className="text-bakery-400" />
+                  Edit Order #{editingOrder.id.slice(0, 8).toUpperCase()}
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-1 font-medium">
+                  Modify order item quantities or override prices for {editingOrder.user?.name}.
+                </p>
+              </div>
+              <button
+                onClick={() => setEditingOrder(null)}
+                className="p-2 hover:bg-white/10 text-white/70 hover:text-white rounded-xl transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+              {editError && (
+                <div className="p-3 bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/30 rounded-2xl flex items-center gap-2 text-rose-700 dark:text-rose-400 text-xs font-semibold">
+                  <AlertCircle size={14} className="shrink-0" />
+                  {editError}
+                </div>
+              )}
+
+              <div className="space-y-3">
+                {editItemsList.map((item, index) => {
+                  const basePrice = item.productVariant?.price || 0;
+                  const qty = parseInt(item.quantity, 10) || 0;
+                  const overrideVal = item.priceOverride !== '' ? parseFloat(item.priceOverride) : null;
+                  const finalPrice = overrideVal !== null ? overrideVal : basePrice;
+                  const coupon = item.couponApplied || 0;
+                  const subtotal = finalPrice * Math.max(0, qty - coupon);
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 bg-slate-50 dark:bg-slate-950/30 border border-slate-200/60 dark:border-slate-850 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-extrabold text-slate-800 dark:text-slate-100 text-xs block truncate">
+                          {item.productVariant?.product?.name}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-bold block mt-0.5">
+                          Size: {item.productVariant?.size} | Base Price: €{basePrice.toFixed(2)}
+                        </span>
+                        {coupon > 0 && (
+                          <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md mt-1 inline-block">
+                            🎁 Stamp Coupon Applied: {coupon} free item{coupon > 1 ? 's' : ''}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
+                        {/* Quantity Field */}
+                        <div className="flex flex-col gap-1 w-20">
+                          <label className="text-[9px] uppercase font-black text-slate-400 tracking-wider">Qty</label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="99"
+                            value={item.quantity}
+                            onChange={(e) => {
+                              const newQty = e.target.value;
+                              setEditItemsList(prev => prev.map((it, idx) => idx === index ? { ...it, quantity: newQty } : it));
+                            }}
+                            className="w-full text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-bakery-500 shadow-inner"
+                          />
+                        </div>
+
+                        {/* Price Override Field */}
+                        <div className="flex flex-col gap-1 w-28">
+                          <label className="text-[9px] uppercase font-black text-slate-400 tracking-wider flex items-center gap-0.5">
+                            <Tag size={9} /> Override Price (€)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={`€${basePrice.toFixed(2)}`}
+                            value={item.priceOverride}
+                            onChange={(e) => {
+                              const inputVal = e.target.value;
+                              // Allow decimals and clear
+                              if (inputVal === '' || /^\d*\.?\d*$/.test(inputVal)) {
+                                setEditItemsList(prev => prev.map((it, idx) => idx === index ? { ...it, priceOverride: inputVal } : it));
+                              }
+                            }}
+                            className="w-full text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-bakery-500 shadow-inner"
+                          />
+                        </div>
+
+                        {/* Subtotal */}
+                        <div className="flex flex-col gap-1 w-20 text-right">
+                          <label className="text-[9px] uppercase font-black text-slate-400 tracking-wider">Subtotal</label>
+                          <span className="text-xs font-black text-slate-800 dark:text-slate-100 font-mono py-2">
+                            €{subtotal.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="bg-slate-50 dark:bg-slate-950/60 p-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-4">
+              <div className="text-left">
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Live Calculated Total</span>
+                <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                  €{editItemsList.reduce((acc, item) => {
+                    const basePrice = item.productVariant?.price || 0;
+                    const qty = parseInt(item.quantity, 10) || 0;
+                    const overrideVal = item.priceOverride !== '' ? parseFloat(item.priceOverride) : null;
+                    const finalPrice = overrideVal !== null ? overrideVal : basePrice;
+                    const coupon = item.couponApplied || 0;
+                    return acc + finalPrice * Math.max(0, qty - coupon);
+                  }, 0).toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setEditingOrder(null)}
+                  disabled={isSavingEdit}
+                  className="py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-extrabold text-[11px] text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingEdit}
+                  onClick={async () => {
+                    // Validation
+                    const hasInvalidQty = editItemsList.some(item => {
+                      const q = parseInt(item.quantity, 10);
+                      return isNaN(q) || q < 1;
+                    });
+                    if (hasInvalidQty) {
+                      setEditError('All quantities must be positive numbers of at least 1.');
+                      return;
+                    }
+
+                    setIsSavingEdit(true);
+                    setEditError('');
+                    try {
+                      const mappedItems = editItemsList.map(item => ({
+                        id: item.id,
+                        quantity: parseInt(item.quantity, 10),
+                        priceOverride: item.priceOverride !== '' ? parseFloat(item.priceOverride) : null
+                      }));
+
+                      const res = await handleUpdateOrderItems(editingOrder.id, mappedItems);
+                      if (res && res.error) {
+                        setEditError(res.error);
+                      } else {
+                        setEditingOrder(null);
+                      }
+                    } catch (err) {
+                      console.error(err);
+                      setEditError(err.message || 'Failed to update order items and prices.');
+                    } finally {
+                      setIsSavingEdit(false);
+                    }
+                  }}
+                  className="py-2.5 px-5 rounded-xl bg-gradient-to-r from-bakery-500 to-bakery-600 text-white font-black text-[11px] uppercase tracking-wider shadow shadow-bakery-500/20 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  {isSavingEdit ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={12} />
+                      Save Changes
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
