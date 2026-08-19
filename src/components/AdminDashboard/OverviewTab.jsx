@@ -55,6 +55,11 @@ export default function OverviewTab({
     return parseFloat(localStorage.getItem('ambientTemp')) || 21.0;
   });
 
+  // Local state for Starter Ratio Auto-Calculator mode toggle (persisted in localStorage)
+  const [enableRatioAutoCalc, setEnableRatioAutoCalc] = useState(() => {
+    return localStorage.getItem('enableRatioAutoCalc') === 'true';
+  });
+
   useEffect(() => {
     localStorage.setItem('enableTempCalibrator', enableTempCalibrator);
   }, [enableTempCalibrator]);
@@ -62,6 +67,10 @@ export default function OverviewTab({
   useEffect(() => {
     localStorage.setItem('ambientTemp', ambientTemp);
   }, [ambientTemp]);
+
+  useEffect(() => {
+    localStorage.setItem('enableRatioAutoCalc', enableRatioAutoCalc);
+  }, [enableRatioAutoCalc]);
 
   // Calibrated proofing estimation logic based on thermal fermentation kinetics
   // Sourdough rate doubles roughly for every 5.0°C increase from 21.0°C
@@ -996,11 +1005,29 @@ export default function OverviewTab({
 
           {/* STEP 1: Sourdough Starter Feeding Assistant */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/40">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/40 flex-wrap gap-2">
               <h4 className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <span className="bg-amber-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">1</span>
                 {t('step1StarterFeeding', { defaultValue: 'Step 1: Sourdough Starter Feeding Assistant' })}
               </h4>
+
+              {/* Toggle Ratio Mode vs Direct Seed Mode */}
+              <button
+                type="button"
+                onClick={() => setEnableRatioAutoCalc(!enableRatioAutoCalc)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black border flex items-center gap-2 transition duration-200 shadow-sm cursor-pointer ${
+                  enableRatioAutoCalc
+                    ? 'bg-amber-500 text-slate-950 border-amber-400 font-black shadow-amber-500/20'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-amber-500/50'
+                }`}
+              >
+                <span>{enableRatioAutoCalc ? '⚡ Auto-Ratio Calculator ON' : '⚖️ Auto-Ratio Calculator OFF'}</span>
+                <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-black ${
+                  enableRatioAutoCalc ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                }`}>
+                  {enableRatioAutoCalc ? 'AUTO SEED' : 'DIRECT INPUT'}
+                </span>
+              </button>
             </div>
 
             {calculations && calculations.summary.startersBreakdown && calculations.summary.startersBreakdown.length > 0 ? (
@@ -1123,7 +1150,7 @@ export default function OverviewTab({
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                         <div className="space-y-1">
                           <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {t('availableSeedLabel', { defaultValue: 'Starter seed in your jar (g)' })}
+                            {t('availableSeedLabel', { defaultValue: 'Starter seed in your jar (g)' })} {enableRatioAutoCalc && <span className="text-[9px] text-amber-500 font-normal">(Manual Override)</span>}
                           </label>
                           <input
                             type="number"
@@ -1184,38 +1211,36 @@ export default function OverviewTab({
 
                       {/* Calculation Results splits */}
                       <div className="grid grid-cols-1 gap-4 pt-1">
-                        {profile.feedingMethod === 'method-b' ? (
-                          /* Method B: Use All available seed card */
+                        {!enableRatioAutoCalc ? (
+                          /* Mode OFF: Direct Seed Input Calculation based on ratio */
                           (() => {
-                            if (seedVal >= totalTarget) {
-                              return (
-                                <div className="p-4 rounded-2xl border border-emerald-500/10 bg-emerald-500/[0.02] flex flex-col items-center justify-center text-center space-y-1 animate-rise">
-                                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-black uppercase tracking-wider">
-                                    ✨ Sufficient Starter: No feeding required
-                                  </span>
-                                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                                    Post-bake reserve: <strong className="text-slate-700 dark:text-slate-200 font-mono">{seedVal - scaledTarget} g</strong> (Total seed: {seedVal}g / Target: {totalTarget}g)
-                                  </span>
-                                </div>
-                              );
-                            }
+                            const parts = currentPresetRatio.split(':').map(p => parseFloat(p) || 1);
+                            const seedPart = parts[0] || 1;
+                            const flourPart = parts[1] || 2;
+                            const waterPart = parts[2] || 2;
 
-                            const remainingWeight = totalTarget - seedVal;
-                            const feedFlour = Math.ceil(remainingWeight / 2);
-                            const feedWater = Math.ceil(remainingWeight / 2);
+                            const feedFlour = Math.ceil(seedVal * (flourPart / seedPart));
+                            const feedWater = Math.ceil(seedVal * (waterPart / seedPart));
+                            const totalYield = seedVal + feedFlour + feedWater;
+                            const isShort = totalYield < totalTarget;
 
                             return (
                               <div className="p-5 rounded-2xl border border-amber-500/15 bg-amber-500/5 dark:bg-amber-950/5 space-y-3 animate-rise">
-                                <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 block">
-                                  ⚡ Method B: Use ALL of your {seedVal}g Seed
-                                </span>
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                  <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 block">
+                                    🧪 Direct Seed Feed ({seedVal}g seed @ {currentPresetRatio} ratio)
+                                  </span>
+                                  <span className="text-[10px] font-bold text-slate-400">
+                                    Ratio Mode OFF
+                                  </span>
+                                </div>
                                 <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
                                   <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>🧪 {t('useStarterSeed', { defaultValue: 'Use ALL Starter Seed' })}:</span>
+                                    <span>🧪 {t('starterSeedInput', { defaultValue: 'Starter Seed You Put In' })}:</span>
                                     <strong className="font-mono text-slate-800 dark:text-slate-100">{seedVal} g</strong>
                                   </div>
                                   <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>🥖 {t('addFlour', { defaultValue: 'Add Flour' })}:</span>
+                                    <span>🥖 {t('addFlourRatio', { defaultValue: 'Add Flour' })} ({flourPart/seedPart}x):</span>
                                     <strong className="font-mono text-slate-800 dark:text-slate-100">{feedFlour} g</strong>
                                   </div>
                                   {profile.floursBreakdown && profile.floursBreakdown.length > 0 && (
@@ -1231,19 +1256,31 @@ export default function OverviewTab({
                                       })}
                                     </div>
                                   )}
-                                  <div className="flex justify-between">
-                                    <span>💧 {t('addWater', { defaultValue: 'Add Water' })}:</span>
+                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
+                                    <span>💧 {t('addWaterRatio', { defaultValue: 'Add Water' })} ({waterPart/seedPart}x):</span>
                                     <strong className="font-mono text-slate-800 dark:text-slate-100">{feedWater} g</strong>
                                   </div>
+                                  <div className="flex justify-between pt-1 font-bold">
+                                    <span>📈 {t('totalYieldProduced', { defaultValue: 'Total Starter Yield Produced' })}:</span>
+                                    <strong className="font-mono text-amber-600 dark:text-amber-400 text-base">{totalYield} g</strong>
+                                  </div>
                                 </div>
-                                <div className="p-3 bg-amber-500/5 rounded-xl border border-amber-500/10 text-center text-[10px] text-slate-500 dark:text-slate-400 leading-normal">
-                                  🥣 Tomorrow morning, stir and scoop exactly <strong className="text-amber-600 dark:text-amber-400">{scaledTarget}g</strong> of Sourdough Starter for your bakes. Exactly <strong className="text-amber-600 dark:text-amber-400">{reserveVal}g</strong> will remain pristine in your jar.
-                                </div>
+
+                                {isShort ? (
+                                  <div className="p-3 bg-rose-500/10 rounded-xl border border-rose-500/20 text-center text-[11px] text-rose-600 dark:text-rose-400 leading-normal font-semibold">
+                                    ⚠️ <strong>Yield Shortage Warning:</strong> Feeding {seedVal}g seed at {currentPresetRatio} ratio produces {totalYield}g starter, which is short of your {totalTarget}g batch target by <strong className="font-black">{totalTarget - totalYield}g</strong>.<br />
+                                    💡 <em>Tip: Put in at least <strong className="underline">{Math.ceil(totalTarget / ((seedPart + flourPart + waterPart) / seedPart))}g</strong> seed, or turn on <strong>Auto-Ratio Calculator</strong> above.</em>
+                                  </div>
+                                ) : (
+                                  <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-center text-[10px] text-emerald-700 dark:text-emerald-400 leading-normal font-semibold">
+                                    ✨ <strong>Sufficient Yield:</strong> Produces {totalYield}g starter — enough to cover your {scaledTarget}g batch requirement plus {reserveVal}g jar reserve ({totalTarget}g total target).
+                                  </div>
+                                )}
                               </div>
                             );
                           })()
                         ) : (
-                          /* Method A: Preset ratios splits card */
+                          /* Mode ON: Auto-Ratio Calculation based on Target Batch Weight */
                           (() => {
                             const seedParts = parseInt(currentPresetRatio.split(':')[0], 10) || 1;
                             const flourParts = parseInt(currentPresetRatio.split(':')[1], 10) || 2;
@@ -1257,13 +1294,18 @@ export default function OverviewTab({
 
                             return (
                               <div className="p-5 rounded-2xl border border-amber-500/15 bg-amber-500/5 dark:bg-amber-950/5 space-y-3 animate-rise">
-                                <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 block">
-                                  🥣 Scale-up Recipe ({currentPresetRatio} split)
-                                </span>
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                  <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 block">
+                                    ⚡ Auto Target Batch Feed ({currentPresetRatio} ratio split)
+                                  </span>
+                                  <span className="text-[10px] font-extrabold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                                    ⚡ AUTO-RATIO MODE ON
+                                  </span>
+                                </div>
                                 <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
                                   <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>🧪 {t('starterSeedRequired', { defaultValue: 'Starter Seed Required' })}:</span>
-                                    <strong className="font-mono text-slate-800 dark:text-slate-100">{requiredSeed} g</strong>
+                                    <span>🧪 {t('starterSeedRequired', { defaultValue: 'Starter Seed Required (Auto-Calculated)' })}:</span>
+                                    <strong className="font-mono text-amber-600 dark:text-amber-400 text-base">{requiredSeed} g</strong>
                                   </div>
                                   <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
                                     <span>🥖 {t('addFlourRequired', { defaultValue: 'Add Flour' })}:</span>
@@ -1282,13 +1324,17 @@ export default function OverviewTab({
                                       })}
                                     </div>
                                   )}
-                                  <div className="flex justify-between">
+                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
                                     <span>💧 {t('addWaterRequired', { defaultValue: 'Add Water' })}:</span>
                                     <strong className="font-mono text-slate-800 dark:text-slate-100">{requiredWater} g</strong>
                                   </div>
+                                  <div className="flex justify-between pt-1 font-bold">
+                                    <span>📈 {t('totalBatchTargetProduced', { defaultValue: 'Total Starter Produced' })}:</span>
+                                    <strong className="font-mono text-slate-800 dark:text-slate-100">{requiredSeed + requiredFlour + requiredWater} g</strong>
+                                  </div>
                                 </div>
-                                <div className="p-3 bg-amber-500/5 rounded-xl border border-amber-500/10 text-center text-[10px] text-slate-500 dark:text-slate-400 leading-normal">
-                                  🥣 Tomorrow morning, stir and scoop exactly <strong className="text-amber-600 dark:text-amber-400">{scaledTarget}g</strong> Sourdough Starter for your dough. Exactly <strong className="text-amber-600 dark:text-amber-400">{reserveVal}g</strong> will remain pristine in your jar as your starter seed.
+                                <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-center text-[10px] text-amber-700 dark:text-amber-300 leading-normal font-semibold">
+                                  🥣 Scoop exactly <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredSeed}g</strong> Sourdough Starter seed from your mother jar, add <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredFlour}g</strong> flour and <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredWater}g</strong> water. Tomorrow morning, you will have exactly <strong className="text-amber-600 dark:text-amber-400 font-bold">{scaledTarget}g</strong> for your batch and <strong className="text-amber-600 dark:text-amber-400 font-bold">{reserveVal}g</strong> pristine reserve left in your jar.
                                 </div>
                               </div>
                             );

@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 
 
-const generateUpcomingDates = (bakingDays = ['Tuesday', 'Saturday'], count = 6, seasons = []) => {
+const generateUpcomingDates = (bakingDays = ['Tuesday', 'Saturday'], count = 24, seasons = []) => {
   const result = [];
   const daysMap = {
     'Sunday': 0,
@@ -52,7 +52,7 @@ const generateUpcomingDates = (bakingDays = ['Tuesday', 'Saturday'], count = 6, 
   let current = new Date();
   current.setHours(12, 0, 0, 0);
 
-  for (let i = 0; i < 90 && result.length < count; i++) {
+  for (let i = 0; i < 180 && result.length < count; i++) {
     // Format date as YYYY-MM-DD
     const yearStr = current.getFullYear();
     const monthStr = String(current.getMonth() + 1).padStart(2, '0');
@@ -344,6 +344,14 @@ export default function AdminDashboard() {
   const [financeTimeFilter, setFinanceTimeFilter] = useState('all');
   const [financeSearchDate, setFinanceSearchDate] = useState('');
   const [expandedFinancialBatchId, setExpandedFinancialBatchId] = useState(null);
+  const [custSpendingRange, setCustSpendingRange] = useState('all'); // '1day', '7days', 'month', 'year', 'all', 'custom'
+  const [custSpendingStartDate, setCustSpendingStartDate] = useState('');
+  const [custSpendingEndDate, setCustSpendingEndDate] = useState('');
+  const [custSpendingSearch, setCustSpendingSearch] = useState('');
+  const [expandedCustomerId, setExpandedCustomerId] = useState(null);
+  const [financeActiveSubTab, setFinanceActiveSubTab] = useState('bake_ledger'); // 'bake_ledger' or 'customer_spending'
+  const [batchPaymentStatus, setBatchPaymentStatus] = useState({});
+  const [financePaymentFilter, setFinancePaymentFilter] = useState('all'); // 'all' | 'paid' | 'unpaid'
   
   // Refresh and Loading states
   const [loading, setLoading] = useState(false);
@@ -359,6 +367,7 @@ export default function AdminDashboard() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [internalOrderItems, setInternalOrderItems] = useState([{ productVariantId: '', quantity: 1, priceOverride: '' }]);
   const [internalOrderSlot, setInternalOrderSlot] = useState('');
+  const [isCustomSlot, setIsCustomSlot] = useState(false);
 
   const addInternalOrderItemRow = () => {
     setInternalOrderItems([...internalOrderItems, { productVariantId: '', quantity: 1, priceOverride: '' }]);
@@ -425,6 +434,7 @@ export default function AdminDashboard() {
         setShowInternalOrderModal(false);
         setInternalOrderCustomer({ name: '', phone: '', email: '' });
         setInternalOrderItems([{ productVariantId: '', quantity: 1, priceOverride: '' }]);
+        setIsCustomSlot(false);
         if (upcomingDates && upcomingDates.length > 0) {
           setInternalOrderSlot(upcomingDates[0].toISOString().split('T')[0]);
         } else {
@@ -904,8 +914,8 @@ export default function AdminDashboard() {
 
   const fetchBatches = async () => {
     try {
-      const isBatchesTab = activeTab === 'batches';
-      const res = await authFetch(`/api/production/batches${!isBatchesTab ? '?light=true' : ''}`);
+      const isFullDetailTab = activeTab === 'batches' || activeTab === 'finances' || activeTab === 'printing' || activeTab === 'overview' || activeTab === 'dispatch';
+      const res = await authFetch(`/api/production/batches${!isFullDetailTab ? '?light=true' : ''}`);
       if (res.ok) {
         const data = await res.json();
         setBatches(data.batches);
@@ -982,7 +992,7 @@ export default function AdminDashboard() {
           if (data.settings.bakingDays) {
             const parsed = JSON.parse(data.settings.bakingDays);
             setBakingDays(parsed);
-            const dates = generateUpcomingDates(parsed, 6, seasonsForCalc);
+            const dates = generateUpcomingDates(parsed, 24, seasonsForCalc);
             setUpcomingDates(dates);
             if (dates.length > 0 && !internalOrderSlot) {
               setInternalOrderSlot(dates[0].toISOString().split('T')[0]);
@@ -990,7 +1000,7 @@ export default function AdminDashboard() {
           } else {
             const defaultDays = ['Tuesday', 'Saturday'];
             setBakingDays(defaultDays);
-            const dates = generateUpcomingDates(defaultDays, 6, seasonsForCalc);
+            const dates = generateUpcomingDates(defaultDays, 24, seasonsForCalc);
             setUpcomingDates(dates);
             if (dates.length > 0 && !internalOrderSlot) {
               setInternalOrderSlot(dates[0].toISOString().split('T')[0]);
@@ -1134,6 +1144,13 @@ export default function AdminDashboard() {
               setStarterPresetRatio(JSON.parse(data.settings.starterPresetRatio));
             } catch (e) {
               console.error('Error parsing starterPresetRatio:', e);
+            }
+          }
+          if (data.settings.batch_payment_status) {
+            try {
+              setBatchPaymentStatus(JSON.parse(data.settings.batch_payment_status));
+            } catch (e) {
+              console.error('Error parsing batch_payment_status:', e);
             }
           }
 
@@ -1552,7 +1569,7 @@ export default function AdminDashboard() {
       if (res.ok) {
         setStatusMsg(t('settingsSaved'));
         setBakingDays(selectedDays);
-        setUpcomingDates(generateUpcomingDates(selectedDays, 6, scheduleMode === 'easy' ? [] : bakingSeasons));
+        setUpcomingDates(generateUpcomingDates(selectedDays, 24, scheduleMode === 'easy' ? [] : bakingSeasons));
       } else {
         setErrorMessage(data.error || 'Failed to save settings');
       }
@@ -1580,7 +1597,7 @@ export default function AdminDashboard() {
       if (res.ok) {
         setStatusMsg(t('settingsSaved'));
         setBakingSeasons(seasonsList);
-        setUpcomingDates(generateUpcomingDates(bakingDays, 6, scheduleMode === 'easy' ? [] : seasonsList));
+        setUpcomingDates(generateUpcomingDates(bakingDays, 24, scheduleMode === 'easy' ? [] : seasonsList));
       } else {
         setErrorMessage(data.error || 'Failed to save settings');
       }
@@ -1608,7 +1625,7 @@ export default function AdminDashboard() {
       if (res.ok) {
         setStatusMsg(t('settingsSaved'));
         setScheduleMode(mode);
-        setUpcomingDates(generateUpcomingDates(bakingDays, 6, mode === 'easy' ? [] : bakingSeasons));
+        setUpcomingDates(generateUpcomingDates(bakingDays, 24, mode === 'easy' ? [] : bakingSeasons));
       } else {
         setErrorMessage(data.error || 'Failed to save settings');
       }
@@ -2180,7 +2197,11 @@ export default function AdminDashboard() {
   };
 
   const getBatchFinancialDetails = (b) => {
-    if (!b || !b.orders) return { breakdown: [], totalCost: 0, revenue: 0, profit: 0, margin: 0 };
+    if (!b) return { breakdown: [], totalCost: 0, revenue: 0, profit: 0, margin: 0 };
+
+    const batchOrders = (b.orders && b.orders.length > 0)
+      ? b.orders
+      : (orders || []).filter(o => o.batchId === b.id);
 
     const costs = ingredientCosts || {};
     const ingredientBreakdown = {};
@@ -2204,7 +2225,7 @@ export default function AdminDashboard() {
       ingredientBreakdown[name].totalCost += itemCost;
     };
 
-    (b.orders || []).forEach((ord) => {
+    batchOrders.forEach((ord) => {
       if (!ord || !ord.items) return;
       ord.items.forEach((item) => {
         if (!item) return;
@@ -2275,9 +2296,12 @@ export default function AdminDashboard() {
     const breakdownList = Object.values(ingredientBreakdown).sort((a, b) => b.totalCost - a.totalCost);
     const totalCost = breakdownList.reduce((sum, item) => sum + item.totalCost, 0);
 
-    const revenue = b.orders.reduce((sum, ord) => {
-      const orderTotal = ord.items.reduce((acc, item) => {
-        const price = (item.priceOverride !== null && item.priceOverride !== undefined) ? item.priceOverride : (item.productVariant?.price || 0);
+    const revenue = batchOrders.reduce((sum, ord) => {
+      const orderTotal = (ord.items || []).reduce((acc, item) => {
+        const rawPrice = (item.priceOverride !== null && item.priceOverride !== undefined && item.priceOverride !== '')
+          ? parseFloat(item.priceOverride)
+          : (item.productVariant?.price || 0);
+        const price = isNaN(rawPrice) ? (item.productVariant?.price || 0) : rawPrice;
         const qty = item.quantity || 0;
         const coupon = item.couponApplied || 0;
         return acc + price * Math.max(0, qty - coupon);
@@ -4358,6 +4382,33 @@ export default function AdminDashboard() {
 
         {/* Dedicated Finances & Analytics Tab */}
         {activeTab === 'finances' && (() => {
+          const toggleBatchPaidStatus = async (batchId, overridePaid = null, customNotes = null) => {
+            const current = batchPaymentStatus[batchId] || {};
+            const newIsPaid = overridePaid !== null ? overridePaid : !current.isPaid;
+            const updatedStatus = {
+              ...batchPaymentStatus,
+              [batchId]: {
+                isPaid: newIsPaid,
+                paidAt: newIsPaid ? (current.paidAt || new Date().toISOString()) : null,
+                notes: customNotes !== null ? customNotes : (current.notes || '')
+              }
+            };
+            setBatchPaymentStatus(updatedStatus);
+            try {
+              await authFetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  key: 'batch_payment_status',
+                  value: JSON.stringify(updatedStatus)
+                })
+              });
+              setStatusMsg(newIsPaid ? '✅ Marked bake as PAID' : 'ℹ️ Marked bake as UNPAID');
+            } catch (err) {
+              console.error('Error saving batch payment status:', err);
+            }
+          };
+
           const getFilteredBatches = () => {
             let list = [...batches];
             if (financeSearchDate) {
@@ -4367,6 +4418,11 @@ export default function AdminDashboard() {
                 return dateStr.toLowerCase().includes(financeSearchDate.toLowerCase()) || 
                        isoStr.includes(financeSearchDate);
               });
+            }
+            if (financePaymentFilter === 'paid') {
+              list = list.filter((b) => batchPaymentStatus[b.id]?.isPaid);
+            } else if (financePaymentFilter === 'unpaid') {
+              list = list.filter((b) => !batchPaymentStatus[b.id]?.isPaid);
             }
             const now = new Date();
             list = list.filter((b) => {
@@ -4397,12 +4453,15 @@ export default function AdminDashboard() {
           const filteredBatchesList = getFilteredBatches();
 
           const exportToCSV = () => {
-            const headers = ["Batch Date", "UID", "Gross Sales (EUR)", "Material Cost (EUR)", "Net Profit (EUR)", "Margin (%)"];
+            const headers = ["Batch Date", "UID", "Payment Status", "Paid Date", "Gross Sales (EUR)", "Material Cost (EUR)", "Net Profit (EUR)", "Margin (%)"];
             const rows = filteredBatchesList.map((b) => {
               const details = getBatchFinancialDetails(b);
+              const pInfo = batchPaymentStatus[b.id];
               return [
                 new Date(b.date).toLocaleDateString(),
                 `#${b.id.slice(0, 8).toUpperCase()}`,
+                pInfo?.isPaid ? "PAID" : "UNPAID",
+                pInfo?.paidAt ? new Date(pInfo.paidAt).toLocaleDateString() : "-",
                 details.revenue.toFixed(2),
                 details.totalCost.toFixed(2),
                 details.profit.toFixed(2),
@@ -4423,366 +4482,999 @@ export default function AdminDashboard() {
 
           const totalStats = filteredBatchesList.reduce((acc, b) => {
             const details = getBatchFinancialDetails(b);
+            const isPaid = !!batchPaymentStatus[b.id]?.isPaid;
             acc.revenue += details.revenue;
             acc.cost += details.totalCost;
             acc.profit += details.profit;
+            if (isPaid) {
+              acc.paidRevenue += details.revenue;
+              acc.paidCount += 1;
+            } else {
+              acc.unpaidRevenue += details.revenue;
+              acc.unpaidCount += 1;
+            }
             return acc;
-          }, { revenue: 0, cost: 0, profit: 0 });
+          }, { revenue: 0, cost: 0, profit: 0, paidRevenue: 0, paidCount: 0, unpaidRevenue: 0, unpaidCount: 0 });
 
           const averageMargin = totalStats.revenue > 0 ? (totalStats.profit / totalStats.revenue) * 100 : 0;
 
+          // Customer Spending Analytics Calculation
+          const getCustomerSpendingList = () => {
+            const now = new Date();
+            let startTime = null;
+            let endTime = null;
+
+            if (custSpendingRange === '1day') {
+              startTime = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            } else if (custSpendingRange === '7days') {
+              startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            } else if (custSpendingRange === 'month') {
+              startTime = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+            } else if (custSpendingRange === 'year') {
+              startTime = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+            } else if (custSpendingRange === 'custom') {
+              if (custSpendingStartDate) startTime = new Date(custSpendingStartDate + 'T00:00:00');
+              if (custSpendingEndDate) endTime = new Date(custSpendingEndDate + 'T23:59:59');
+            }
+
+            const validOrders = orders.filter((o) => {
+              if (!o || o.status === 'REJECTED') return false;
+              const oDate = new Date(o.createdAt || o.pickupSlot);
+              if (isNaN(oDate.getTime())) return true;
+              if (startTime && oDate < startTime) return false;
+              if (endTime && oDate > endTime) return false;
+              return true;
+            });
+
+            const map = {};
+
+            validOrders.forEach((o) => {
+              const custKey = o.userId || o.user?.id || (o.user?.email && !o.user.email.includes('@internal.bakery.com') ? o.user.email : null) || o.user?.name || o.customerName || 'guest';
+              const custName = o.user?.name || o.customerName || 'Guest';
+              const custEmail = (o.user?.email && !o.user.email.includes('@internal.bakery.com')) ? o.user.email : '';
+              const custPhone = o.user?.phone || o.customerPhone || '';
+
+              if (!map[custKey]) {
+                map[custKey] = {
+                  key: custKey,
+                  name: custName,
+                  email: custEmail,
+                  phone: custPhone,
+                  totalSpent: 0,
+                  orderCount: 0,
+                  itemBreakdown: {},
+                  orders: []
+                };
+              }
+
+              if (custName && map[custKey].name === 'Guest') map[custKey].name = custName;
+              if (custEmail && !map[custKey].email) map[custKey].email = custEmail;
+              if (custPhone && !map[custKey].phone) map[custKey].phone = custPhone;
+
+              let oTotal = 0;
+              (o.items || []).forEach((it) => {
+                const price = (it?.priceOverride !== null && it?.priceOverride !== undefined && it?.priceOverride !== '')
+                  ? parseFloat(it.priceOverride) || 0
+                  : (it?.productVariant?.price || 0);
+                const qty = Math.max(0, (it?.quantity || 0) - (it?.couponApplied || 0));
+                const lineTotal = price * qty;
+                oTotal += lineTotal;
+
+                const pName = it?.productVariant?.product?.name || 'Item';
+                const vSize = it?.productVariant?.size || '';
+                const fullPName = vSize ? `${pName} (${vSize})` : pName;
+                map[custKey].itemBreakdown[fullPName] = (map[custKey].itemBreakdown[fullPName] || 0) + (it?.quantity || 1);
+              });
+
+              map[custKey].totalSpent += oTotal;
+              map[custKey].orderCount += 1;
+              map[custKey].orders.push({ ...o, calculatedTotal: oTotal });
+            });
+
+            let list = Object.values(map);
+
+            if (custSpendingSearch.trim()) {
+              const q = custSpendingSearch.trim().toLowerCase();
+              list = list.filter((c) =>
+                c.name.toLowerCase().includes(q) ||
+                c.email.toLowerCase().includes(q) ||
+                c.phone.toLowerCase().includes(q)
+              );
+            }
+
+            list.sort((a, b) => b.totalSpent - a.totalSpent);
+            return list;
+          };
+
+          const customerSpendingList = getCustomerSpendingList();
+
+          const exportCustomerSpendingCSV = () => {
+            const headers = ["Rank", "Customer Name", "Phone", "Email", "Total Spent (EUR)", "Total Orders", "Items Breakdown"];
+            const rows = customerSpendingList.map((c, idx) => {
+              const itemsStr = Object.entries(c.itemBreakdown)
+                .map(([name, qty]) => `${name} x${qty}`)
+                .join(" | ");
+              return [
+                idx + 1,
+                c.name,
+                c.phone || '',
+                c.email || '',
+                c.totalSpent.toFixed(2),
+                c.orderCount,
+                itemsStr
+              ];
+            });
+
+            const csvContent = [headers, ...rows].map(e => e.map(val => `"${val}"`).join(",")).join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Bakery_Customer_Spending_Report_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          };
+
+          const totalCustomerRevenue = customerSpendingList.reduce((acc, c) => acc + c.totalSpent, 0);
+          const avgSpendPerCustomer = customerSpendingList.length > 0 ? totalCustomerRevenue / customerSpendingList.length : 0;
+
           return (
             <div className="space-y-6 no-print">
-              {/* Header and Controls */}
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              {/* Header with Primary Sub-Tab Controls */}
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-800 dark:text-white">
-                    📈 {t('financesTitle', { defaultValue: 'Finances & Analytics' })}
+                  <h2 className="text-xl font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                    📈 {t('financesTitle', { defaultValue: 'Finances & Customer Analytics' })}
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    {t('financesSubtitle', { defaultValue: 'Track revenue, constituent material unit pricing, and net profit margins across your bakes.' })}
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {t('financesSubtitle', { defaultValue: 'Track revenue, bake day profitability, material costs, and individual customer spending metrics.' })}
                   </p>
                 </div>
 
-                {/* Filter Toolbar */}
-                <div className="flex flex-wrap items-center gap-2">
+                {/* Sub-Tab Navigation Toggle */}
+                <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner">
                   <button
-                    onClick={exportToCSV}
-                    className="flex items-center gap-1.5 bg-bakery-500 hover:bg-bakery-600 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-md shadow-bakery-500/10 hover:shadow-bakery-500/25 transition duration-200"
-                    title="Export Ledger to CSV"
+                    type="button"
+                    onClick={() => setFinanceActiveSubTab('bake_ledger')}
+                    className={`px-3.5 py-1.5 text-xs font-black rounded-xl transition-all flex items-center gap-1.5 ${
+                      financeActiveSubTab === 'bake_ledger'
+                        ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-md'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
                   >
-                    <Download size={13} />
-                    <span>Export CSV</span>
+                    <span>🍞</span> {t('bakeLedger', { defaultValue: 'Bake Ledger & Costs' })}
                   </button>
-
-                  <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 shadow-sm">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Range:</span>
-                    <select
-                      value={financeTimeFilter}
-                      onChange={(e) => setFinanceTimeFilter(e.target.value)}
-                      className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-transparent border-none outline-none cursor-pointer"
-                    >
-                      <option value="all">📁 All Time</option>
-                      <option value="month">📅 This Month</option>
-                      <option value="prev_month">⏳ Last Month</option>
-                      <option value="30days">🚀 Last 30 Days</option>
-                      <option value="90days">🪐 Last 90 Days</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 shadow-sm">
-                    <Search size={12} className="text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Search bake date..."
-                      value={financeSearchDate}
-                      onChange={(e) => setFinanceSearchDate(e.target.value)}
-                      className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-transparent border-none outline-none w-36"
-                    />
-                    {financeSearchDate && (
-                      <button onClick={() => setFinanceSearchDate('')} className="text-slate-400 hover:text-slate-600 text-xs">✕</button>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFinanceActiveSubTab('customer_spending')}
+                    className={`px-3.5 py-1.5 text-xs font-black rounded-xl transition-all flex items-center gap-1.5 ${
+                      financeActiveSubTab === 'customer_spending'
+                        ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-md'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <span>👥</span> {t('customerSpending', { defaultValue: 'Customer Spending' })}
+                  </button>
                 </div>
               </div>
 
-              {/* KPI Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Revenue Card */}
-                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-emerald-50/10 dark:from-slate-900 dark:to-emerald-950/5 shadow-sm">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Gross Sales</span>
-                  <div className="text-3xl md:text-4xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.revenue.toFixed(2)}</div>
-                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">Total revenue from filtered bakes</div>
-                </div>
-
-                {/* Costs Card */}
-                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-rose-50/10 dark:from-slate-900 dark:to-rose-950/5 shadow-sm">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Material Expenses</span>
-                  <div className="text-3xl md:text-4xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.cost.toFixed(2)}</div>
-                  <div className="text-[10px] text-rose-500 font-bold mt-1">Sum of all wholesale ingredient costs</div>
-                </div>
-
-                {/* Net Profit Card */}
-                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-sky-50/10 dark:from-slate-900 dark:to-sky-950/5 shadow-sm">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Net Profit</span>
-                  <div className={`text-3xl md:text-4xl font-black mt-1 ${totalStats.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                    €{totalStats.profit.toFixed(2)}
-                  </div>
-                  <div className="text-[10px] text-slate-500 font-bold mt-1">Gross sales minus ingredient costs</div>
-                </div>
-
-                {/* Profit Margin Card */}
-                <div className="glass-panel p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white to-amber-50/10 dark:from-slate-900 dark:to-amber-950/5 shadow-sm">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Avg Profit Margin</span>
-                  <div className="text-3xl md:text-4xl font-black text-slate-800 dark:text-white mt-1">{averageMargin.toFixed(1)}%</div>
-                  <div className="text-[10px] text-slate-500 font-bold mt-1">Overall profitability percentage</div>
-                </div>
-              </div>
-
-              {/* Main Split Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Chronological Bake Ledger (Left 2/3) */}
-                <div className="lg:col-span-2 space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">Chronological Bake Ledger</h3>
-                    <span className="text-[10px] text-slate-400 font-bold">{filteredBatchesList.length} bakes found</span>
-                  </div>
-
-                  {filteredBatchesList.length === 0 ? (
-                    <div className="glass-panel rounded-3xl p-8 text-center text-xs text-slate-500 border border-dashed dark:border-slate-800">
-                      No bakes compiled in this selected time range or date search.
+              {/* ======================================================== */}
+              {/* SUB-TAB 1: BAKE LEDGER & MATERIAL EXPENSES              */}
+              {/* ======================================================== */}
+              {financeActiveSubTab === 'bake_ledger' && (
+                <div className="space-y-6">
+                  {/* Filter Toolbar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900/30 p-3 rounded-2xl border border-slate-200/60 dark:border-slate-800/60">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-extrabold text-slate-700 dark:text-slate-300">📊 Filter Ledger:</span>
                     </div>
-                  ) : (
-                    filteredBatchesList.map((b) => {
-                      const financials = getBatchFinancialDetails(b);
-                      const isExpanded = expandedFinancialBatchId === b.id;
 
-                      return (
-                        <div
-                          key={b.id}
-                          className="glass-panel rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 backdrop-blur shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition overflow-hidden"
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={exportToCSV}
+                        className="flex items-center gap-1.5 bg-bakery-500 hover:bg-bakery-600 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-md shadow-bakery-500/10 hover:shadow-bakery-500/25 transition duration-200"
+                        title="Export Ledger to CSV"
+                      >
+                        <Download size={13} />
+                        <span>Export CSV</span>
+                      </button>
+
+                      <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 shadow-sm">
+                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Payment:</span>
+                        <select
+                          value={financePaymentFilter}
+                          onChange={(e) => setFinancePaymentFilter(e.target.value)}
+                          className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-transparent border-none outline-none cursor-pointer"
                         >
-                          {/* Card Summary Header */}
-                          <div
-                            onClick={() => setExpandedFinancialBatchId(isExpanded ? null : b.id)}
-                            className="p-5 flex flex-wrap items-center justify-between gap-4 cursor-pointer"
-                          >
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-extrabold text-sm text-slate-800 dark:text-slate-100">
-                                  📅 {new Date(b.date).toLocaleDateString()}
-                                </h4>
-                                {b.status === 'LOCKED' ? (
-                                  <span className="bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300 text-[9px] px-1.5 py-0.5 rounded-full font-extrabold flex items-center gap-0.5 border border-red-100/40 dark:border-red-900/20">
-                                    <Lock size={8} /> {t('locked')}
-                                  </span>
-                                ) : (
-                                  <span className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[9px] px-1.5 py-0.5 rounded-full font-extrabold flex items-center gap-0.5 border border-slate-200/40 dark:border-slate-700/20">
-                                    <Unlock size={8} /> {t('draft')}
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-400 font-mono block">UID: #{b.id.slice(0, 8).toUpperCase()}</span>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-6">
-                              <div className="text-right">
-                                <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Sales</span>
-                                <span className="text-xs font-black text-slate-700 dark:text-slate-200">€{financials.revenue.toFixed(2)}</span>
-                              </div>
-
-                              <div className="text-right">
-                                <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Ingredient Cost</span>
-                                <span className="text-xs font-black text-slate-700 dark:text-slate-200">€{financials.totalCost.toFixed(2)}</span>
-                              </div>
-
-                              <div className="text-right">
-                                <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Net Profit</span>
-                                <span className={`text-xs font-black block ${financials.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                                  €{financials.profit.toFixed(2)}
-                                </span>
-                              </div>
-
-                              <div className="text-right">
-                                <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Margin</span>
-                                <span className={`text-xs font-black px-2 py-0.5 rounded-full ${financials.profit >= 0 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300' : 'bg-rose-50 text-rose-600'}`}>
-                                  {financials.margin.toFixed(1)}%
-                                </span>
-                              </div>
-
-                              <span className="text-slate-400 font-bold ml-2">
-                                {isExpanded ? '▲' : '▼'}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Expanded Costing Sheet Details */}
-                          {isExpanded && (
-                            <div className="p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/20 space-y-6">
-                              {/* 1. Itemized Cost Breakdown Sheet */}
-                              <div className="space-y-2.5">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                                  <span>🧾</span> Itemized Ingredient Cost Sheet
-                                </span>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                  {financials.breakdown.map((item) => {
-                                    const percent = financials.totalCost > 0 ? (item.totalCost / financials.totalCost) * 100 : 0;
-                                    return (
-                                      <div
-                                        key={item.name}
-                                        className="p-3 rounded-2xl bg-white dark:bg-slate-900/40 border border-slate-150 dark:border-slate-800/40 shadow-sm space-y-1.5"
-                                      >
-                                        <div className="flex justify-between items-center">
-                                          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                            {item.type === 'flour' ? '🌾' : item.type === 'starter' ? '🧪' : item.type === 'salt' ? '🧂' : '✨'} {item.name}
-                                          </span>
-                                          <span className="text-xs font-bold text-slate-800 dark:text-slate-100 font-mono">
-                                            €{(item.totalCost || 0).toFixed(2)}
-                                          </span>
-                                        </div>
-
-                                        <div className="flex justify-between items-center text-[10px] text-slate-400">
-                                          <div>
-                                            Qty: <strong className="text-slate-600 dark:text-slate-300 font-mono">{((item.grams || 0) / 1000).toFixed(3)} kg</strong>
-                                            <span className="mx-1 font-extrabold">•</span>
-                                            Price: <strong className="font-mono">{((item.unitCost !== undefined ? item.unitCost : 1.50)).toFixed(2)} €/kg</strong>
-                                          </div>
-                                          <div className="font-bold text-slate-500">
-                                            {(percent || 0).toFixed(1)}%
-                                          </div>
-                                        </div>
-
-                                        {/* Progress Bar of Cost Contribution */}
-                                        <div className="w-full bg-slate-100 dark:bg-slate-800 h-1 rounded-full overflow-hidden">
-                                          <div
-                                            className="bg-bakery-500 h-full rounded-full"
-                                            style={{ width: `${percent}%` }}
-                                          />
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-
-                              {/* 2. Linked Orders and Customer Breakdown */}
-                              <div className="space-y-2.5 pt-4 border-t border-slate-150 dark:border-slate-800/60">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                                  <span>📦</span> Customer Orders & Sales ({(b.orders || []).length})
-                                </span>
-
-                                <div className="space-y-2">
-                                  {(b.orders || []).map((ord) => {
-                                    if (!ord) return null;
-                                    const oTotal = ord.items ? ord.items.reduce((acc, it) => {
-                                      const price = (it?.priceOverride !== null && it?.priceOverride !== undefined) ? it.priceOverride : (it?.productVariant?.price || 0);
-                                      const qty = it?.quantity || 0;
-                                      const coupon = it?.couponApplied || 0;
-                                      return acc + price * Math.max(0, qty - coupon);
-                                    }, 0) : 0;
-
-                                    return (
-                                      <div
-                                        key={ord.id}
-                                        className="p-3 rounded-2xl bg-white dark:bg-slate-900/20 border border-slate-150 dark:border-slate-800/20 text-xs flex justify-between items-center"
-                                      >
-                                        <div>
-                                          <div className="font-bold text-slate-700 dark:text-slate-200">
-                                            👤 {ord.user?.name || ord.customerName || 'Guest'}
-                                            {ord.customerPhone && <span className="text-[10px] text-slate-400 font-mono ml-2">({ord.customerPhone})</span>}
-                                          </div>
-                                          <div className="text-[10px] text-slate-500 mt-1">
-                                            {(ord.items || []).map((it, idx) => (
-                                              <span key={it?.id || idx} className="mr-3">
-                                                🥪 {it?.productVariant?.product?.name || 'Item'} ({it?.productVariant?.name || 'Standard'}) x {it?.quantity || 1}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        </div>
-                                        <div className="text-right">
-                                          <span className="font-bold text-slate-700 dark:text-slate-200 block font-mono">€{oTotal.toFixed(2)}</span>
-                                          <span className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-500 px-1.5 py-0.5 rounded-full font-mono">{ord.status}</span>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {/* Ingredient Cost Configurator Card (Right 1/3) */}
-                <div className="lg:col-span-1 space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">Wholesale Unit Cost Editor</h3>
-                  </div>
-
-                  <div className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 backdrop-blur-md space-y-4 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-base">💰</span>
-                        <h4 className="text-xs font-black uppercase text-slate-700 dark:text-slate-300">Material Costing</h4>
+                          <option value="all">💳 All Statuses</option>
+                          <option value="paid">🟢 Paid Only</option>
+                          <option value="unpaid">🔴 Outstanding / Unpaid</option>
+                        </select>
                       </div>
 
-                      {!editingCosts ? (
-                        <button
-                          onClick={handleEditCostsToggle}
-                          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-black rounded-lg transition border border-slate-200/50 dark:border-slate-700/50"
+                      <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 shadow-sm">
+                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Range:</span>
+                        <select
+                          value={financeTimeFilter}
+                          onChange={(e) => setFinanceTimeFilter(e.target.value)}
+                          className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-transparent border-none outline-none cursor-pointer"
                         >
-                          ✏️ Edit Costs
-                        </button>
-                      ) : (
-                        <div className="flex gap-1.5">
-                          <button
-                            onClick={handleSaveCosts}
-                            className="px-3 py-1 bg-bakery-500 hover:bg-bakery-600 text-white text-[10px] font-black rounded-lg transition shadow shadow-bakery-500/10"
-                          >
-                            💾 Save
-                          </button>
-                          <button
-                            onClick={() => setEditingCosts(false)}
-                            className="px-3 py-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 text-[10px] font-black rounded-lg transition"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      )}
+                          <option value="all">📁 All Time</option>
+                          <option value="month">📅 This Month</option>
+                          <option value="prev_month">⏳ Last Month</option>
+                          <option value="30days">🚀 Last 30 Days</option>
+                          <option value="90days">🪐 Last 90 Days</option>
+                        </select>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 shadow-sm">
+                        <Search size={12} className="text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search bake date..."
+                          value={financeSearchDate}
+                          onChange={(e) => setFinanceSearchDate(e.target.value)}
+                          className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-transparent border-none outline-none w-36"
+                        />
+                        {financeSearchDate && (
+                          <button onClick={() => setFinanceSearchDate('')} className="text-slate-400 hover:text-slate-600 text-xs">✕</button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* KPI Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    {/* Revenue Card */}
+                    <div className="glass-panel p-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 shadow-sm">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Total Sales</span>
+                      <div className="text-xl md:text-2xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.revenue.toFixed(2)}</div>
+                      <div className="text-[10px] text-slate-500 font-bold mt-1">{filteredBatchesList.length} bakes total</div>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Input your wholesale purchase cost price per kilogram (€/kg). All bakes, margins, and profit graphs calibrate dynamically upon saving.
-                    </p>
+                    {/* Paid Revenue Card */}
+                    <div className="glass-panel p-4 rounded-3xl border border-emerald-200/60 dark:border-emerald-900/40 bg-emerald-50/20 dark:bg-emerald-950/10 shadow-sm">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">🟢 Paid Sales</span>
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                          {totalStats.paidCount} bakes
+                        </span>
+                      </div>
+                      <div className="text-xl md:text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">€{totalStats.paidRevenue.toFixed(2)}</div>
+                      <div className="text-[10px] text-emerald-600/80 font-bold mt-1">Collected revenue</div>
+                    </div>
 
-                    <div className="space-y-3 pt-2">
-                      {getUniqueIngredients().map((ing) => {
-                        const currentVal = ingredientCosts[ing] !== undefined ? ingredientCosts[ing] : 1.50;
-                        const tempVal = tempIngredientCosts[ing] !== undefined ? tempIngredientCosts[ing] : currentVal;
+                    {/* Unpaid Revenue Card */}
+                    <div className="glass-panel p-4 rounded-3xl border border-rose-200/60 dark:border-rose-900/40 bg-rose-50/20 dark:bg-rose-950/10 shadow-sm">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400">🔴 Pending Sales</span>
+                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
+                          {totalStats.unpaidCount} bakes
+                        </span>
+                      </div>
+                      <div className="text-xl md:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">€{totalStats.unpaidRevenue.toFixed(2)}</div>
+                      <div className="text-[10px] text-rose-500/80 font-bold mt-1">Outstanding / unpaid</div>
+                    </div>
 
-                        return (
-                          <div
-                            key={ing}
-                            className="p-3 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-150 dark:border-slate-800/40 shadow-sm space-y-1"
-                          >
-                            <div className="flex justify-between items-center">
-                              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                                🌾 {ing}
-                              </span>
-                              {!editingCosts ? (
-                                <span className="text-[11px] font-mono font-black text-slate-800 dark:text-slate-100">
-                                  {currentVal.toFixed(2)} €/kg
+                    {/* Costs Card */}
+                    <div className="glass-panel p-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 shadow-sm">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Material Costs</span>
+                      <div className="text-xl md:text-2xl font-black text-slate-800 dark:text-white mt-1">€{totalStats.cost.toFixed(2)}</div>
+                      <div className="text-[10px] text-slate-500 font-bold mt-1">Wholesale ingredients</div>
+                    </div>
+
+                    {/* Net Profit & Margin Card */}
+                    <div className="glass-panel p-4 rounded-3xl border border-sky-200/60 dark:border-sky-900/40 bg-sky-50/20 dark:bg-sky-950/10 shadow-sm">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-sky-600 dark:text-sky-400">Net Profit</span>
+                      <div className={`text-xl md:text-2xl font-black mt-1 ${totalStats.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+                        €{totalStats.profit.toFixed(2)}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-bold mt-1">Margin: <strong className="font-black text-slate-700 dark:text-slate-200">{averageMargin.toFixed(1)}%</strong></div>
+                    </div>
+                  </div>
+
+                  {/* Main Split Layout */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* Chronological Bake Ledger (Left 2/3) */}
+                    <div className="lg:col-span-2 space-y-4">
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+                        <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">Chronological Bake Ledger</h3>
+                        <span className="text-[10px] text-slate-400 font-bold">{filteredBatchesList.length} bakes found</span>
+                      </div>
+
+                      {filteredBatchesList.length === 0 ? (
+                        <div className="glass-panel rounded-3xl p-8 text-center text-xs text-slate-500 border border-dashed dark:border-slate-800">
+                          No bakes compiled in this selected filter or search.
+                        </div>
+                      ) : (
+                        filteredBatchesList.map((b) => {
+                          const financials = getBatchFinancialDetails(b);
+                          const isExpanded = expandedFinancialBatchId === b.id;
+                          const bOrders = b.orders || [];
+                          const pInfo = batchPaymentStatus[b.id] || {};
+
+                          return (
+                            <div
+                              key={b.id}
+                              className="glass-panel rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 backdrop-blur shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition overflow-hidden"
+                            >
+                              {/* Card Summary Header */}
+                              <div
+                                onClick={() => setExpandedFinancialBatchId(isExpanded ? null : b.id)}
+                                className="p-5 flex flex-wrap items-center justify-between gap-4 cursor-pointer"
+                              >
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-2">
+                                    <h4 className="font-extrabold text-sm text-slate-800 dark:text-slate-100">
+                                      📅 {new Date(b.date).toLocaleDateString()}
+                                    </h4>
+                                    {b.status === 'LOCKED' ? (
+                                      <span className="bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300 text-[9px] px-1.5 py-0.5 rounded-full font-extrabold flex items-center gap-0.5 border border-red-100/40 dark:border-red-900/20">
+                                        <Lock size={8} /> {t('locked')}
+                                      </span>
+                                    ) : (
+                                      <span className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[9px] px-1.5 py-0.5 rounded-full font-extrabold flex items-center gap-0.5 border border-slate-200/40 dark:border-slate-700/20">
+                                        <Unlock size={8} /> {t('draft')}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[10px] text-slate-400 font-mono block">UID: #{b.id.slice(0, 8).toUpperCase()}</span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-4 md:gap-6">
+                                  {/* Payment Status Badge & Toggle */}
+                                  <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                                    {pInfo.isPaid ? (
+                                      <div className="flex items-center gap-1.5 bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 px-3 py-1 rounded-2xl text-[10px] font-black border border-emerald-300 dark:border-emerald-800 shadow-sm">
+                                        <span>🟢 PAID</span>
+                                        {pInfo.paidAt && (
+                                          <span className="text-[9px] opacity-75 font-mono hidden sm:inline">
+                                            ({new Date(pInfo.paidAt).toLocaleDateString()})
+                                          </span>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => toggleBatchPaidStatus(b.id, false)}
+                                          className="ml-1 text-[9px] underline hover:text-emerald-950 dark:hover:text-white"
+                                          title="Mark as Unpaid"
+                                        >
+                                          Unmark
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-center gap-1.5 bg-rose-100/90 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 px-2.5 py-1 rounded-2xl text-[10px] font-black border border-rose-300 dark:border-rose-800 shadow-sm">
+                                        <span>🔴 UNPAID</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => toggleBatchPaidStatus(b.id, true)}
+                                          className="ml-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[9px] font-black shadow transition active:scale-95 cursor-pointer"
+                                          title="Mark as Paid"
+                                        >
+                                          ✓ Mark Paid
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <div className="text-right">
+                                    <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Sales</span>
+                                    <span className="text-xs font-black text-slate-700 dark:text-slate-200">€{financials.revenue.toFixed(2)}</span>
+                                  </div>
+
+                                  <div className="text-right">
+                                    <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Cost</span>
+                                    <span className="text-xs font-black text-slate-700 dark:text-slate-200">€{financials.totalCost.toFixed(2)}</span>
+                                  </div>
+
+                                  <div className="text-right">
+                                    <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Net Profit</span>
+                                    <span className={`text-xs font-black block ${financials.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+                                      €{financials.profit.toFixed(2)}
+                                    </span>
+                                  </div>
+
+                                  <div className="text-right hidden sm:block">
+                                    <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Margin</span>
+                                    <span className={`text-xs font-black px-2 py-0.5 rounded-full ${financials.profit >= 0 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300' : 'bg-rose-50 text-rose-600'}`}>
+                                      {financials.margin.toFixed(1)}%
+                                    </span>
+                                  </div>
+
+                                  <span className="text-slate-400 font-bold ml-2">
+                                    {isExpanded ? '▲' : '▼'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Prominent Customer Buyers Preview Row on Card */}
+                              <div className="px-5 pb-3 border-t border-slate-100/80 dark:border-slate-800/50 pt-2 flex flex-wrap items-center gap-2 text-[11px] bg-slate-50/30 dark:bg-slate-900/20">
+                                <span className="font-extrabold text-slate-400 text-[10px] uppercase tracking-wider flex items-center gap-1">
+                                  <span>👤</span> Buyers ({bOrders.length}):
                                 </span>
-                              ) : (
-                                <div className="flex items-center gap-1">
-                                  <input
-                                    type="number"
-                                    step="0.05"
-                                    min="0"
-                                    value={tempVal}
-                                    onChange={(e) => {
-                                      setTempIngredientCosts({ ...tempIngredientCosts, [ing]: e.target.value });
-                                    }}
-                                    className="p-1 w-16 text-center text-xs rounded-lg border dark:bg-slate-950 dark:border-slate-800 bg-white font-mono font-bold text-slate-800 dark:text-slate-100"
-                                  />
-                                  <span className="text-[9px] text-slate-500 font-extrabold">€/kg</span>
+                                {bOrders.length === 0 ? (
+                                  <span className="text-slate-400 text-[10px]">No orders linked to this bake day.</span>
+                                ) : (
+                                  bOrders.map((ord) => {
+                                    if (!ord) return null;
+                                    const name = ord.user?.name || ord.customerName || 'Guest';
+                                    const oTotal = (ord.items || []).reduce((acc, it) => {
+                                      const price = (it?.priceOverride !== null && it?.priceOverride !== undefined && it?.priceOverride !== '') ? parseFloat(it.priceOverride) || 0 : (it?.productVariant?.price || 0);
+                                      const qty = Math.max(0, (it?.quantity || 0) - (it?.couponApplied || 0));
+                                      return acc + (price * qty);
+                                    }, 0);
+                                    return (
+                                      <span
+                                        key={ord.id}
+                                        className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold px-2 py-0.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 shadow-2xs flex items-center gap-1"
+                                      >
+                                        <span>{name}</span>
+                                        <span className="text-bakery-600 dark:text-bakery-400 font-extrabold">€{oTotal.toFixed(2)}</span>
+                                      </span>
+                                    );
+                                  })
+                                )}
+                              </div>
+
+                              {/* Expanded Costing Sheet & Customer Orders Details */}
+                              {isExpanded && (
+                                <div className="p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/20 space-y-6">
+                                  {/* 1. Itemized Cost Breakdown Sheet */}
+                                  <div className="space-y-2.5">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                                      <span>🧾</span> Itemized Ingredient Cost Sheet
+                                    </span>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                      {financials.breakdown.map((item) => {
+                                        const percent = financials.totalCost > 0 ? (item.totalCost / financials.totalCost) * 100 : 0;
+                                        return (
+                                          <div
+                                            key={item.name}
+                                            className="p-3 rounded-2xl bg-white dark:bg-slate-900/40 border border-slate-150 dark:border-slate-800/40 shadow-sm space-y-1.5"
+                                          >
+                                            <div className="flex justify-between items-center">
+                                              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                                {item.type === 'flour' ? '🌾' : item.type === 'starter' ? '🧪' : item.type === 'salt' ? '🧂' : '✨'} {item.name}
+                                              </span>
+                                              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 font-mono">
+                                                €{(item.totalCost || 0).toFixed(2)}
+                                              </span>
+                                            </div>
+
+                                            <div className="flex justify-between items-center text-[10px] text-slate-400">
+                                              <div>
+                                                Qty: <strong className="text-slate-600 dark:text-slate-300 font-mono">{((item.grams || 0) / 1000).toFixed(3)} kg</strong>
+                                                <span className="mx-1 font-extrabold">•</span>
+                                                Price: <strong className="font-mono">{((item.unitCost !== undefined ? item.unitCost : 1.50)).toFixed(2)} €/kg</strong>
+                                              </div>
+                                              <div className="font-bold text-slate-500">
+                                                {(percent || 0).toFixed(1)}%
+                                              </div>
+                                            </div>
+
+                                            <div className="w-full bg-slate-100 dark:bg-slate-800 h-1 rounded-full overflow-hidden">
+                                              <div
+                                                className="bg-bakery-500 h-full rounded-full"
+                                                style={{ width: `${percent}%` }}
+                                              />
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
+                                  {/* 2. Linked Orders and Detailed Customer Breakdown */}
+                                  <div className="space-y-2.5 pt-4 border-t border-slate-150 dark:border-slate-800/60">
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                                      <span>📦</span> Customer Orders & Sales Breakdown ({bOrders.length})
+                                    </span>
+
+                                    <div className="space-y-2.5">
+                                      {bOrders.map((ord) => {
+                                        if (!ord) return null;
+                                        const custName = ord.user?.name || ord.customerName || 'Guest';
+                                        const phone = ord.user?.phone || ord.customerPhone;
+                                        const email = (ord.user?.email && !ord.user.email.includes('@internal.bakery.com')) ? ord.user.email : '';
+
+                                        const oTotal = (ord.items || []).reduce((acc, it) => {
+                                          const price = (it?.priceOverride !== null && it?.priceOverride !== undefined && it?.priceOverride !== '') ? parseFloat(it.priceOverride) || 0 : (it?.productVariant?.price || 0);
+                                          const qty = Math.max(0, (it?.quantity || 0) - (it?.couponApplied || 0));
+                                          return acc + (price * qty);
+                                        }, 0);
+
+                                        return (
+                                          <div
+                                            key={ord.id}
+                                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/60 text-xs shadow-2xs space-y-2"
+                                          >
+                                            <div className="flex flex-wrap justify-between items-center gap-2">
+                                              <div className="flex items-center gap-2">
+                                                <span className="font-extrabold text-slate-800 dark:text-slate-100 text-sm">
+                                                  👤 {custName}
+                                                </span>
+                                                {phone && (
+                                                  <a
+                                                    href={`https://wa.me/${phone.replace(/[^0-9]/g, '')}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-lg border border-emerald-200/50"
+                                                  >
+                                                    📞 {phone}
+                                                  </a>
+                                                )}
+                                                {email && (
+                                                  <span className="text-[10px] text-slate-400 font-mono">
+                                                    ✉️ {email}
+                                                  </span>
+                                                )}
+                                              </div>
+
+                                              <div className="flex items-center gap-2">
+                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Order Total:</span>
+                                                <span className="font-black text-bakery-600 dark:text-bakery-400 text-sm font-mono">
+                                                  €{oTotal.toFixed(2)}
+                                                </span>
+                                                <span className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-bold uppercase">
+                                                  {ord.status}
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            {/* Itemized Order Lines */}
+                                            <div className="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2.5 space-y-1 border border-slate-100 dark:border-slate-800/40">
+                                              {(ord.items || []).map((it, idx) => {
+                                                const price = (it?.priceOverride !== null && it?.priceOverride !== undefined && it?.priceOverride !== '') ? parseFloat(it.priceOverride) || 0 : (it?.productVariant?.price || 0);
+                                                const qty = it?.quantity || 1;
+                                                const lineVal = price * qty;
+                                                const pName = it?.productVariant?.product?.name || 'Item';
+                                                const vSize = it?.productVariant?.size || 'Standard';
+
+                                                return (
+                                                  <div key={it?.id || idx} className="flex justify-between items-center text-[11px]">
+                                                    <span className="text-slate-700 dark:text-slate-300 font-bold">
+                                                      🍞 {pName} <span className="text-slate-400 font-semibold">({vSize})</span> x {qty}
+                                                    </span>
+                                                    <span className="font-mono text-slate-600 dark:text-slate-400 font-semibold">
+                                                      €{lineVal.toFixed(2)} {it?.priceOverride ? '(Override)' : ''}
+                                                    </span>
+                                                  </div>
+                                                );
+                                              })}
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
                                 </div>
                               )}
                             </div>
-                            <div className="text-[9px] text-slate-400 font-medium">
-                              Equivalent: <strong className="font-mono">{(tempVal / 1000).toFixed(5)} €/g</strong>
-                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Ingredient Cost Configurator Card (Right 1/3) */}
+                    <div className="lg:col-span-1 space-y-4">
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+                        <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">Wholesale Unit Cost Editor</h3>
+                      </div>
+
+                      <div className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 backdrop-blur-md space-y-4 shadow-sm">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-base">💰</span>
+                            <h4 className="text-xs font-black uppercase text-slate-700 dark:text-slate-300">Material Costing</h4>
                           </div>
-                        );
-                      })}
+
+                          {!editingCosts ? (
+                            <button
+                              onClick={handleEditCostsToggle}
+                              className="px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-black rounded-lg transition border border-slate-200/50 dark:border-slate-700/50"
+                            >
+                              ✏️ Edit Costs
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                onClick={handleSaveCosts}
+                                disabled={savingCosts}
+                                className="px-3 py-1 bg-bakery-500 hover:bg-bakery-600 text-white text-[10px] font-black rounded-lg transition shadow-sm disabled:opacity-50"
+                              >
+                                {savingCosts ? 'Saving...' : '💾 Save'}
+                              </button>
+                              <button
+                                onClick={() => setEditingCosts(false)}
+                                className="px-2 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 text-[10px] font-bold rounded-lg transition"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] text-slate-500">
+                          Set current wholesale ingredient market prices (€/kg) to evaluate real-time gross margins across past & upcoming bakes.
+                        </p>
+
+                        <div className="space-y-3 pt-2">
+                          {getUniqueIngredients().map((ing) => {
+                            const currentVal = ingredientCosts[ing] !== undefined ? ingredientCosts[ing] : 1.50;
+                            const tempVal = tempIngredientCosts[ing] !== undefined ? tempIngredientCosts[ing] : currentVal;
+
+                            return (
+                              <div
+                                key={ing}
+                                className="p-3 rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-150 dark:border-slate-800/40 shadow-sm space-y-1"
+                              >
+                                <div className="flex justify-between items-center">
+                                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                                    🌾 {ing}
+                                  </span>
+                                  {!editingCosts ? (
+                                    <span className="text-[11px] font-mono font-black text-slate-800 dark:text-slate-100">
+                                      {currentVal.toFixed(2)} €/kg
+                                    </span>
+                                  ) : (
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="number"
+                                        step="0.05"
+                                        min="0"
+                                        value={tempVal}
+                                        onChange={(e) => {
+                                          setTempIngredientCosts({ ...tempIngredientCosts, [ing]: e.target.value });
+                                        }}
+                                        className="p-1 w-16 text-center text-xs rounded-lg border dark:bg-slate-950 dark:border-slate-800 bg-white font-mono font-bold text-slate-800 dark:text-slate-100"
+                                      />
+                                      <span className="text-[9px] text-slate-500 font-extrabold">€/kg</span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="text-[9px] text-slate-400 font-medium">
+                                  Equivalent: <strong className="font-mono">{((parseFloat(tempVal) || 0) / 1000).toFixed(5)} €/g</strong>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
+
+              {/* ======================================================== */}
+              {/* SUB-TAB 2: DEDICATED CUSTOMER SPENDING ANALYTICS        */}
+              {/* ======================================================== */}
+              {financeActiveSubTab === 'customer_spending' && (
+                <div className="space-y-6">
+                  {/* Customer Spending Controls & Date Filter Toolbar */}
+                  <div className="glass-panel p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md shadow-sm space-y-4">
+                    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                          <span>📊</span> Customer Spending Breakdown & History
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          View total revenue spent per customer across your predefined or custom time range.
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={exportCustomerSpendingCSV}
+                        className="flex items-center gap-1.5 bg-bakery-500 hover:bg-bakery-600 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-md shadow-bakery-500/10 hover:shadow-bakery-500/25 transition duration-200 shrink-0"
+                      >
+                        <Download size={14} />
+                        <span>Export Customer Spending CSV</span>
+                      </button>
+                    </div>
+
+                    {/* Filter controls row */}
+                    <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/60">
+                      {/* Range Buttons */}
+                      <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => setCustSpendingRange('1day')}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-xl transition ${
+                            custSpendingRange === '1day'
+                              ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          ⚡ Past 24h
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustSpendingRange('7days')}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-xl transition ${
+                            custSpendingRange === '7days'
+                              ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          📅 Past Week
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustSpendingRange('month')}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-xl transition ${
+                            custSpendingRange === 'month'
+                              ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          🗓️ Past Month
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustSpendingRange('year')}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-xl transition ${
+                            custSpendingRange === 'year'
+                              ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          🏆 Past Year
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustSpendingRange('all')}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-xl transition ${
+                            custSpendingRange === 'all'
+                              ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          📁 All Time
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCustSpendingRange('custom')}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-xl transition ${
+                            custSpendingRange === 'custom'
+                              ? 'bg-white dark:bg-slate-800 text-bakery-600 dark:text-bakery-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          ✏️ Custom Date Range
+                        </button>
+                      </div>
+
+                      {/* Custom Range Inputs */}
+                      {custSpendingRange === 'custom' && (
+                        <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 animate-fade-in">
+                          <input
+                            type="date"
+                            value={custSpendingStartDate}
+                            onChange={(e) => setCustSpendingStartDate(e.target.value)}
+                            className="text-xs font-bold p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                          />
+                          <span className="text-xs font-black text-slate-400">to</span>
+                          <input
+                            type="date"
+                            value={custSpendingEndDate}
+                            onChange={(e) => setCustSpendingEndDate(e.target.value)}
+                            className="text-xs font-bold p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                          />
+                        </div>
+                      )}
+
+                      {/* Search Customer Input */}
+                      <div className="flex items-center gap-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-3 py-2 shadow-xs ml-auto">
+                        <Search size={14} className="text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search customer name, phone, email..."
+                          value={custSpendingSearch}
+                          onChange={(e) => setCustSpendingSearch(e.target.value)}
+                          className="text-xs font-bold text-slate-800 dark:text-slate-100 bg-transparent border-none outline-none w-48 sm:w-64"
+                        />
+                        {custSpendingSearch && (
+                          <button onClick={() => setCustSpendingSearch('')} className="text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Customer Spending KPI Summary Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Filtered Customer Revenue</span>
+                      <div className="text-2xl md:text-3xl font-black text-bakery-600 dark:text-bakery-400 mt-1">
+                        €{totalCustomerRevenue.toFixed(2)}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-bold mt-1">Total revenue in selected period</div>
+                    </div>
+
+                    <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Active Spenders</span>
+                      <div className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white mt-1">
+                        {customerSpendingList.length}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-bold mt-1">Customers with orders in range</div>
+                    </div>
+
+                    <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Avg Spend per Customer</span>
+                      <div className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                        €{avgSpendPerCustomer.toFixed(2)}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-bold mt-1">Average spent per active customer</div>
+                    </div>
+
+                    <div className="glass-panel p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Top Spender</span>
+                      <div className="text-lg font-black text-slate-800 dark:text-white mt-1 truncate">
+                        {customerSpendingList.length > 0 ? customerSpendingList[0].name : 'N/A'}
+                      </div>
+                      <div className="text-xs font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">
+                        {customerSpendingList.length > 0 ? `€${customerSpendingList[0].totalSpent.toFixed(2)}` : '€0.00'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Customer Spending List / Table */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-slate-800">
+                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                        👥 Customer Spending Leaderboard ({customerSpendingList.length})
+                      </h3>
+                    </div>
+
+                    {customerSpendingList.length === 0 ? (
+                      <div className="glass-panel rounded-3xl p-10 text-center text-xs text-slate-500 border border-dashed dark:border-slate-800">
+                        No customer spending records found for this selected timeframe or search criteria.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {customerSpendingList.map((cust, idx) => {
+                          const isExpanded = expandedCustomerId === cust.key;
+                          const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+
+                          return (
+                            <div
+                              key={cust.key}
+                              className="glass-panel rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/50 backdrop-blur shadow-sm overflow-hidden hover:border-slate-300 dark:hover:border-slate-700 transition"
+                            >
+                              <div
+                                onClick={() => setExpandedCustomerId(isExpanded ? null : cust.key)}
+                                className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 cursor-pointer"
+                              >
+                                {/* Left: Rank & Customer Info */}
+                                <div className="flex items-center gap-3">
+                                  <div className="w-9 h-9 rounded-2xl bg-amber-500/10 dark:bg-bakery-500/10 text-amber-600 dark:text-bakery-400 flex items-center justify-center font-black text-sm shrink-0 border border-amber-500/20 dark:border-bakery-500/20">
+                                    {rankBadge}
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <h4 className="font-extrabold text-sm sm:text-base text-slate-800 dark:text-slate-100">
+                                        {cust.name}
+                                      </h4>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                      {cust.phone && (
+                                        <a
+                                          href={`https://wa.me/${cust.phone.replace(/[^0-9]/g, '')}`}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline"
+                                        >
+                                          📞 {cust.phone}
+                                        </a>
+                                      )}
+                                      {cust.phone && cust.email && <span>•</span>}
+                                      {cust.email && <span>✉️ {cust.email}</span>}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Right: Total Spent & Orders */}
+                                <div className="flex items-center gap-5 sm:gap-8 ml-auto sm:ml-0">
+                                  <div className="text-right">
+                                    <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Orders</span>
+                                    <span className="text-xs font-black text-slate-700 dark:text-slate-200">{cust.orderCount} order(s)</span>
+                                  </div>
+
+                                  <div className="text-right">
+                                    <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Total Spent</span>
+                                    <span className="text-base font-black text-bakery-600 dark:text-bakery-400 font-mono">
+                                      €{cust.totalSpent.toFixed(2)}
+                                    </span>
+                                  </div>
+
+                                  <span className="text-slate-400 font-bold text-xs">
+                                    {isExpanded ? '▲' : '▼'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Purchased Breads Summary Pill Badges */}
+                              <div className="px-5 pb-3.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 dark:border-slate-800/40 pt-2.5 bg-slate-50/30 dark:bg-slate-950/20">
+                                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider mr-1">
+                                  🍞 Items Purchased:
+                                </span>
+                                {Object.entries(cust.itemBreakdown).map(([itemName, qty]) => (
+                                  <span
+                                    key={itemName}
+                                    className="bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 shadow-2xs"
+                                  >
+                                    {itemName} <span className="text-bakery-600 dark:text-bakery-400 font-black">x{qty}</span>
+                                  </span>
+                                ))}
+                              </div>
+
+                              {/* Expanded Order History Drawer */}
+                              {isExpanded && (
+                                <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-3">
+                                  <h5 className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                                    📜 Order History ({cust.orders.length})
+                                  </h5>
+
+                                  <div className="space-y-2">
+                                    {cust.orders.map((ord) => (
+                                      <div
+                                        key={ord.id}
+                                        className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 text-xs shadow-2xs space-y-2"
+                                      >
+                                        <div className="flex flex-wrap justify-between items-center gap-2">
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-bold text-slate-800 dark:text-slate-100">
+                                              📅 {new Date(ord.createdAt || ord.pickupSlot).toLocaleDateString()}
+                                            </span>
+                                            {ord.pickupSlot && (
+                                              <span className="text-[10px] text-slate-400 font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                                                Slot: {ord.pickupSlot}
+                                              </span>
+                                            )}
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-black text-bakery-600 dark:text-bakery-400 font-mono">
+                                              €{(ord.calculatedTotal || 0).toFixed(2)}
+                                            </span>
+                                            <span className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-bold uppercase">
+                                              {ord.status}
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        <div className="bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2 space-y-1">
+                                          {(ord.items || []).map((it, iIdx) => {
+                                            const price = (it?.priceOverride !== null && it?.priceOverride !== undefined && it?.priceOverride !== '') ? parseFloat(it.priceOverride) || 0 : (it?.productVariant?.price || 0);
+                                            const qty = it?.quantity || 1;
+                                            const pName = it?.productVariant?.product?.name || 'Item';
+                                            const vSize = it?.productVariant?.size || 'Standard';
+
+                                            return (
+                                              <div key={it?.id || iIdx} className="flex justify-between items-center text-[11px]">
+                                                <span className="text-slate-700 dark:text-slate-300 font-bold">
+                                                  🍞 {pName} <span className="text-slate-400 font-semibold">({vSize})</span> x {qty}
+                                                </span>
+                                                <span className="font-mono text-slate-600 dark:text-slate-400 font-semibold">
+                                                  €{(price * qty).toFixed(2)}
+                                                </span>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
             {/* Sourdough Analytics: Sales Forecasting & Ingredient Planning Section */}
             <div className="border-t border-slate-200 dark:border-slate-800 pt-6 mt-8 space-y-6">
@@ -5041,7 +5733,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         );
-        })()}
+      })()}
 
         {/* 7. THERMAL LABEL PRINT SHOP SECTION (Optimized CSS Media query and standard roll previews) */}
         {activeTab === 'printing' && selectedBatch && (
@@ -6476,222 +7168,298 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* ＋ Add Internal Guest Order Modal */}
       {showInternalOrderModal && (
         <div 
           onClick={() => setShowInternalOrderModal(false)}
-          className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in no-print cursor-pointer"
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fade-in no-print cursor-pointer"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg p-6 sm:p-8 rounded-3xl border border-slate-300 dark:border-slate-800/80 shadow-2xl relative overflow-hidden animate-rise my-8 bg-white dark:bg-slate-900 cursor-default"
+            className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-2xl relative overflow-hidden animate-rise my-auto bg-white dark:bg-slate-900 cursor-default"
           >
-            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-4 pb-2 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-2xl">📝</span>
-              {t('addInternalOrderTitle')}
-            </h2>
- 
-            <form onSubmit={submitInternalOrder} className="space-y-6">
-              {/* Customer Details */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-extrabold text-bakery-600 dark:text-bakery-400 uppercase tracking-widest">
-                  👤 {t('customerInfo')}
-                </h3>
-                <div className="grid grid-cols-1 gap-3">
-                  <div>
-                    <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1 font-extrabold">
-                      {t('guestName')} *
-                    </label>
-                    <div className="relative guest-name-container w-full">
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. John Neighbor"
-                        value={internalOrderCustomer.name}
-                        onChange={(e) => {
-                          setInternalOrderCustomer({ ...internalOrderCustomer, name: e.target.value });
-                          setShowSuggestions(true);
-                        }}
-                        onFocus={() => setShowSuggestions(true)}
-                        className="w-full text-xs p-3 pr-8 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm transition"
-                      />
-                      {internalOrderCustomer.name && (
-                        <button
-                          type="button"
-                          onClick={handleClearCustomerInfo}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition p-1 text-sm font-bold"
-                          title="Clear customer details"
-                        >
-                          ✕
-                        </button>
-                      )}
-                      
-                      {/* Glassmorphic Autocomplete Dropdown */}
-                      {showSuggestions && (() => {
-                        const nameQuery = (internalOrderCustomer.name || '').trim().toLowerCase();
-                        const suggestions = nameQuery.length >= 2 
-                          ? users.filter(u => u.name && u.name.toLowerCase().includes(nameQuery)) 
-                          : [];
-                        if (suggestions.length === 0) return null;
-                        return (
-                          <div className="absolute left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto z-50 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md shadow-lg divide-y divide-slate-100 dark:divide-slate-900">
-                            {suggestions.map((u) => {
-                              const isDummy = u.email && (u.email.includes('@internal.bakery.com') || u.email.includes('@internal.'));
-                              return (
-                                <button
-                                  key={u.id || u.email}
-                                  type="button"
-                                  onClick={() => handleSelectSuggestion(u)}
-                                  className="w-full text-left px-4 py-2.5 hover:bg-bakery-500/5 dark:hover:bg-bakery-500/10 flex flex-col transition animate-rise"
-                                >
-                                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                                    {u.name}
-                                  </span>
-                                  {(u.phone || (u.email && !isDummy)) && (
-                                    <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-semibold">
-                                      {u.phone ? `📞 ${u.phone}` : ''} {u.phone && u.email && !isDummy ? ' • ' : ''} {u.email && !isDummy ? `✉️ ${u.email}` : ''}
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1 font-extrabold">
-                        {t('guestPhone')}
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. +385912345678"
-                        value={internalOrderCustomer.phone || ''}
-                        onChange={(e) => setInternalOrderCustomer({ ...internalOrderCustomer, phone: e.target.value })}
-                        className="w-full text-xs p-3 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm transition"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1 font-extrabold">
-                        {t('guestEmail')}
-                      </label>
-                      <input
-                        type="email"
-                        placeholder="e.g. guest@neighborhood.com"
-                        value={internalOrderCustomer.email || ''}
-                        onChange={(e) => setInternalOrderCustomer({ ...internalOrderCustomer, email: e.target.value })}
-                        className="w-full text-xs p-3 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm transition"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
- 
-              {/* Order Items List */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
-                  <h3 className="text-xs font-extrabold text-bakery-600 dark:text-bakery-400 uppercase tracking-widest">
-                    🛒 {t('itemsAndQuantities')}
+            {/* Modal Header */}
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="text-xl">📝</span>
+                {t('addInternalOrderTitle')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowInternalOrderModal(false)}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 transition font-bold text-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Scrollable Form Body */}
+            <form onSubmit={submitInternalOrder} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+              <div className="overflow-y-auto p-4 sm:p-6 space-y-5 flex-1">
+                {/* Customer Details */}
+                <div className="space-y-3">
+                  <h3 className="text-xs font-extrabold text-bakery-600 dark:text-bakery-400 uppercase tracking-widest flex items-center gap-1.5">
+                    👤 {t('customerInfo')}
                   </h3>
-                  <button
-                    type="button"
-                    onClick={addInternalOrderItemRow}
-                    className="text-[10px] text-bakery-500 hover:text-bakery-600 font-extrabold flex items-center gap-0.5"
-                  >
-                    {t('addAnotherItem')}
-                  </button>
-                </div>
- 
-                <div className="max-h-48 overflow-y-auto pr-1 space-y-2">
-                  {internalOrderItems.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                      <select
-                        required
-                        value={item.productVariantId}
-                        onChange={(e) => updateInternalOrderItemRow(idx, 'productVariantId', e.target.value)}
-                        className="flex-1 text-xs p-2 border rounded-lg bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 font-extrabold text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none shadow-sm transition"
-                      >
-                        <option value="" disabled className="text-slate-400 bg-white dark:bg-slate-950">{t('selectProductVariant')}</option>
-                        {productVariantOptions.map(opt => (
-                          <option key={opt.id} value={opt.id} className="text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950">{opt.label}</option>
-                        ))}
-                      </select>
-                      <div className="w-16 sm:w-20 shrink-0">
+                  <div className="grid grid-cols-1 gap-3">
+                    <div>
+                      <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1 font-extrabold">
+                        {t('guestName')} *
+                      </label>
+                      <div className="relative guest-name-container w-full">
                         <input
-                          type="number"
+                          type="text"
                           required
-                          min="1"
-                          value={item.quantity}
-                          onChange={(e) => updateInternalOrderItemRow(idx, 'quantity', e.target.value)}
-                          className="w-full text-xs p-2 border rounded-lg text-center font-black bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 shadow-sm text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none transition"
+                          placeholder="e.g. John Neighbor"
+                          value={internalOrderCustomer.name}
+                          onChange={(e) => {
+                            setInternalOrderCustomer({ ...internalOrderCustomer, name: e.target.value });
+                            setShowSuggestions(true);
+                          }}
+                          onFocus={() => setShowSuggestions(true)}
+                          className="w-full text-xs p-3 pr-8 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm transition"
                         />
+                        {internalOrderCustomer.name && (
+                          <button
+                            type="button"
+                            onClick={handleClearCustomerInfo}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition p-1 text-sm font-bold"
+                            title="Clear customer details"
+                          >
+                            ✕
+                          </button>
+                        )}
+                        
+                        {/* Glassmorphic Autocomplete Dropdown */}
+                        {showSuggestions && (() => {
+                          const nameQuery = (internalOrderCustomer.name || '').trim().toLowerCase();
+                          const suggestions = nameQuery.length >= 2 
+                            ? users.filter(u => u.name && u.name.toLowerCase().includes(nameQuery)) 
+                            : [];
+                          if (suggestions.length === 0) return null;
+                          return (
+                            <div className="absolute left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto z-50 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md shadow-lg divide-y divide-slate-100 dark:divide-slate-900">
+                              {suggestions.map((u) => {
+                                const isDummy = u.email && (u.email.includes('@internal.bakery.com') || u.email.includes('@internal.'));
+                                return (
+                                  <button
+                                    key={u.id || u.email}
+                                    type="button"
+                                    onClick={() => handleSelectSuggestion(u)}
+                                    className="w-full text-left px-4 py-2.5 hover:bg-bakery-500/5 dark:hover:bg-bakery-500/10 flex flex-col transition animate-rise"
+                                  >
+                                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                      {u.name}
+                                    </span>
+                                    {(u.phone || (u.email && !isDummy)) && (
+                                      <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-semibold">
+                                        {u.phone ? `📞 ${u.phone}` : ''} {u.phone && u.email && !isDummy ? ' • ' : ''} {u.email && !isDummy ? `✉️ ${u.email}` : ''}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
                       </div>
-                      <div className="w-20 sm:w-24 shrink-0">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          placeholder={t('priceOverridePlaceholder', { defaultValue: 'Price €' })}
-                          value={item.priceOverride}
-                          onChange={(e) => updateInternalOrderItemRow(idx, 'priceOverride', e.target.value)}
-                          className="w-full text-xs p-2 border rounded-lg text-center font-bold bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 shadow-sm text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none transition"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeInternalOrderItemRow(idx)}
-                        className="p-1.5 text-slate-400 hover:text-red-500 transition shrink-0"
-                      >
-                        <Trash2 size={14} />
-                      </button>
                     </div>
-                  ))}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1 font-extrabold">
+                          {t('guestPhone')}
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. +385912345678"
+                          value={internalOrderCustomer.phone || ''}
+                          onChange={(e) => setInternalOrderCustomer({ ...internalOrderCustomer, phone: e.target.value })}
+                          className="w-full text-xs p-3 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm transition"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1 font-extrabold">
+                          {t('guestEmail')}
+                        </label>
+                        <input
+                          type="email"
+                          placeholder="e.g. guest@neighborhood.com"
+                          value={internalOrderCustomer.email || ''}
+                          onChange={(e) => setInternalOrderCustomer({ ...internalOrderCustomer, email: e.target.value })}
+                          className="w-full text-xs p-3 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm transition"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Order Items List */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
+                    <h3 className="text-xs font-extrabold text-bakery-600 dark:text-bakery-400 uppercase tracking-widest flex items-center gap-1.5">
+                      🛒 {t('itemsAndQuantities')}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={addInternalOrderItemRow}
+                      className="text-xs text-bakery-600 dark:text-bakery-400 hover:text-bakery-700 dark:hover:text-bakery-300 font-extrabold flex items-center gap-1 bg-bakery-500/10 px-2.5 py-1 rounded-lg transition"
+                    >
+                      ＋ {t('addAnotherItem')}
+                    </button>
+                  </div>
+
+                  <div className="max-h-60 overflow-y-auto pr-1 space-y-2.5">
+                    {internalOrderItems.map((item, idx) => (
+                      <div key={idx} className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:gap-2 shadow-sm">
+                        {/* Top row / Product Select */}
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <select
+                            required
+                            value={item.productVariantId}
+                            onChange={(e) => updateInternalOrderItemRow(idx, 'productVariantId', e.target.value)}
+                            className="w-full text-xs p-2.5 border rounded-xl bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 font-extrabold text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none shadow-sm transition truncate"
+                          >
+                            <option value="" disabled className="text-slate-400 bg-white dark:bg-slate-950">{t('selectProductVariant')}</option>
+                            {productVariantOptions.map(opt => (
+                              <option key={opt.id} value={opt.id} className="text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950">{opt.label}</option>
+                            ))}
+                          </select>
+                          
+                          {/* Trash button on mobile */}
+                          <button
+                            type="button"
+                            onClick={() => removeInternalOrderItemRow(idx)}
+                            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition shrink-0 sm:hidden"
+                            title="Remove item"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+
+                        {/* Bottom row on mobile / Right items on desktop */}
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex-1 sm:w-20">
+                            <label className="text-[9px] uppercase tracking-wider text-slate-500 font-bold block mb-0.5 sm:hidden">Qty</label>
+                            <input
+                              type="number"
+                              required
+                              min="1"
+                              value={item.quantity}
+                              onChange={(e) => updateInternalOrderItemRow(idx, 'quantity', e.target.value)}
+                              className="w-full text-xs p-2 sm:p-2.5 border rounded-xl text-center font-black bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 shadow-sm text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none transition"
+                            />
+                          </div>
+                          <div className="flex-1 sm:w-24">
+                            <label className="text-[9px] uppercase tracking-wider text-slate-500 font-bold block mb-0.5 sm:hidden">Price €</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder={t('priceOverridePlaceholder', { defaultValue: 'Price €' })}
+                              value={item.priceOverride}
+                              onChange={(e) => updateInternalOrderItemRow(idx, 'priceOverride', e.target.value)}
+                              className="w-full text-xs p-2 sm:p-2.5 border rounded-xl text-center font-bold bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 shadow-sm text-slate-900 dark:text-slate-100 focus:border-bakery-500 focus:outline-none transition"
+                            />
+                          </div>
+
+                          {/* Trash button on desktop */}
+                          <button
+                            type="button"
+                            onClick={() => removeInternalOrderItemRow(idx)}
+                            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition shrink-0 hidden sm:block"
+                            title="Remove item"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Pickup / Collection Slot */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 font-extrabold flex items-center gap-1">
+                      🕒 {t('collectionTimeSlot')}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newMode = !isCustomSlot;
+                        setIsCustomSlot(newMode);
+                        if (newMode && (!internalOrderSlot || internalOrderSlot.length !== 10)) {
+                          const todayIso = new Date().toISOString().split('T')[0];
+                          setInternalOrderSlot(todayIso);
+                        }
+                      }}
+                      className="text-[10px] text-bakery-600 dark:text-bakery-400 hover:underline font-bold flex items-center gap-1"
+                    >
+                      {isCustomSlot ? `📅 ${t('selectFromUpcoming', { defaultValue: 'Choose from Upcoming' })}` : `✏️ ${t('customDate', { defaultValue: 'Custom Date' })}`}
+                    </button>
+                  </div>
+
+                  {!isCustomSlot ? (
+                    <select
+                      value={internalOrderSlot}
+                      onChange={(e) => {
+                        if (e.target.value === 'CUSTOM') {
+                          setIsCustomSlot(true);
+                          const todayIso = new Date().toISOString().split('T')[0];
+                          setInternalOrderSlot(todayIso);
+                        } else {
+                          setInternalOrderSlot(e.target.value);
+                        }
+                      }}
+                      className="w-full text-xs p-3 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 shadow-sm transition"
+                    >
+                      {upcomingDates.map((dateObj) => {
+                        const isoStr = dateObj.toISOString().split('T')[0];
+                        return (
+                          <option key={isoStr} value={isoStr} className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+                            {formatBakingDate(dateObj, currentLanguage)} ({isoStr})
+                          </option>
+                        );
+                      })}
+                      <option value="CUSTOM" className="font-bold text-bakery-600 bg-white dark:bg-slate-950">
+                        ➕ {t('pickCustomDate', { defaultValue: 'Pick a Custom Date...' })}
+                      </option>
+                    </select>
+                  ) : (
+                    <input
+                      type="date"
+                      required
+                      value={internalOrderSlot}
+                      onChange={(e) => setInternalOrderSlot(e.target.value)}
+                      className="w-full text-xs p-3 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 shadow-sm transition"
+                    />
+                  )}
+                </div>
+
+                {/* Total Order Cost preview */}
+                <div className="bg-gradient-to-r from-amber-500/5 to-bakery-500/5 border border-amber-500/10 dark:border-bakery-500/10 rounded-2xl p-3.5 flex items-center justify-between text-xs shadow-inner">
+                  <span className="font-extrabold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+                    ✨ {t('totalAmount')}
+                  </span>
+                  <span className="text-base font-black text-amber-600 dark:text-bakery-400 bg-amber-500/10 dark:bg-bakery-500/10 px-3 py-1 rounded-xl border border-amber-500/20 dark:border-bakery-500/20">
+                    €{internalOrderItems.reduce((sum, item) => {
+                      const opt = productVariantOptions.find(o => o.id === item.productVariantId);
+                      const qVal = parseInt(item.quantity) || 0;
+                      const price = (item.priceOverride !== undefined && item.priceOverride !== null && item.priceOverride !== '')
+                        ? parseFloat(item.priceOverride) || 0
+                        : (opt ? opt.price : 0);
+                      return sum + (price * qVal);
+                    }, 0).toFixed(2)}
+                  </span>
                 </div>
               </div>
- 
-              {/* Pickup / Collection Slot */}
-              <div>
-                <label className="text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block mb-1 font-extrabold">
-                  🕒 {t('collectionTimeSlot')}
-                </label>
-                <select
-                  value={internalOrderSlot}
-                  onChange={(e) => setInternalOrderSlot(e.target.value)}
-                  className="w-full text-xs p-3 border rounded-xl bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700 focus:border-bakery-500 focus:ring-2 focus:ring-bakery-500/20 focus:outline-none font-bold text-slate-900 dark:text-slate-100 shadow-sm transition"
-                >
-                  {upcomingDates.map((dateObj) => {
-                    const isoStr = dateObj.toISOString().split('T')[0];
-                    return (
-                      <option key={isoStr} value={isoStr} className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-                        {formatBakingDate(dateObj, currentLanguage)}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
- 
-              {/* Total Order Cost preview */}
-              <div className="bg-gradient-to-r from-amber-500/5 to-bakery-500/5 border border-amber-500/10 dark:border-bakery-500/10 rounded-2xl p-4 flex items-center justify-between text-xs shadow-inner">
-                <span className="font-extrabold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
-                  ✨ {t('totalAmount')}
-                </span>
-                <span className="text-base font-black text-amber-600 dark:text-bakery-400 bg-amber-500/10 dark:bg-bakery-500/10 px-3 py-1 rounded-xl border border-amber-500/20 dark:border-bakery-500/20">
-                  ${internalOrderItems.reduce((sum, item) => {
-                    const opt = productVariantOptions.find(o => o.id === item.productVariantId);
-                    const qVal = parseInt(item.quantity) || 0;
-                    return sum + (opt ? opt.price * qVal : 0);
-                  }, 0).toFixed(2)}
-                </span>
-              </div>
- 
-              {/* Modal Buttons */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+
+              {/* Modal Sticky Footer Buttons */}
+              <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-800 shrink-0 flex justify-end gap-3 bg-slate-50/50 dark:bg-slate-900/50">
                 <button
                   type="button"
                   onClick={() => setShowInternalOrderModal(false)}
-                  className="px-4 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-700 dark:text-slate-300"
+                  className="px-4 py-2.5 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-700 dark:text-slate-300"
                 >
                   {t('cancel')}
                 </button>
