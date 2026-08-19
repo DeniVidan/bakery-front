@@ -1112,13 +1112,20 @@ export default function OverviewTab({
                         </div>
                       </div>
 
-                      {/* Ratio presets */}
-                      {profile.feedingMethod !== 'method-b' && (
-                        <div className="space-y-1.5 animate-rise">
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      {/* Ratio presets & Custom Ratio Input */}
+                      <div className="space-y-1.5 animate-rise">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
                             {t('starterFeedingRatio', { defaultValue: 'Choose Feeding Ratio (Seed : Flour : Water)' })}
                           </label>
-                          <div className="grid grid-cols-5 gap-2">
+                          <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400">
+                            Active Ratio: {currentPresetRatio}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2 items-center">
+                          {/* Quick Preset Buttons */}
+                          <div className="grid grid-cols-5 gap-1.5 flex-1 w-full">
                             {['1:1:1', '1:2:2', '1:3:3', '1:4:4', '1:5:5'].map((ratio) => (
                               <button
                                 key={ratio}
@@ -1133,18 +1140,40 @@ export default function OverviewTab({
                                     setStarterPresetRatio(ratio);
                                   }
                                 }}
-                                className={`py-2 px-1 text-center rounded-xl text-[10px] font-bold border transition duration-200 hover:scale-[1.02] ${
+                                className={`py-2 px-1 text-center rounded-xl text-[10px] font-black border transition duration-200 hover:scale-[1.02] cursor-pointer ${
                                   currentPresetRatio === ratio
-                                    ? 'bg-amber-500/15 border-amber-500 text-amber-600 dark:text-amber-400 font-extrabold shadow-md shadow-amber-500/5'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800/80 text-slate-600 dark:text-slate-400'
+                                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/10'
+                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-amber-500/50'
                                 }`}
                               >
                                 {ratio}
                               </button>
                             ))}
                           </div>
+
+                          {/* Custom Ratio Input Field */}
+                          <div className="w-full sm:w-36 flex items-center gap-1.5">
+                            <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap">Custom:</span>
+                            <input
+                              type="text"
+                              value={currentPresetRatio}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (typeof starterPresetRatio === 'object' && starterPresetRatio !== null) {
+                                  setStarterPresetRatio({
+                                    ...starterPresetRatio,
+                                    [activeStarterName]: val
+                                  });
+                                } else {
+                                  setStarterPresetRatio(val);
+                                }
+                              }}
+                              placeholder="e.g. 1:2:2"
+                              className="p-1.5 w-full text-xs font-mono font-bold text-center rounded-xl border dark:bg-slate-950 dark:border-slate-800 bg-white text-amber-600 dark:text-amber-400 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                            />
+                          </div>
                         </div>
-                      )}
+                      </div>
 
                       {/* Seed & Reserve Inputs */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
