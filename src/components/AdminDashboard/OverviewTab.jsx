@@ -1561,13 +1561,13 @@ export default function OverviewTab({
           <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800/40">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-850">
               <h4 className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                <span className="bg-bakery-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">3</span>
-                {t('step3BulkMixing', { defaultValue: 'Step 3: Smart Single-Bowl Bulk Mixing & Portion Guides' })}
+                <span className="bg-amber-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs font-black">3</span>
+                {isProMode ? 'Smart Bulk Mixing & Portion Guides' : t('step3BulkMixing', { defaultValue: 'Step 3: Smart Single-Bowl Bulk Mixing & Portion Guides' })}
               </h4>
             </div>
 
             {/* Premium Sourdough Proofing Temperature & Timer Calibrator Widget */}
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800/60 bg-slate-100/50 dark:bg-slate-950/20 space-y-3.5 animate-rise">
+            <div className={`rounded-2xl border border-slate-200 dark:border-slate-800/60 bg-slate-100/50 dark:bg-slate-950/20 animate-rise ${isProMode ? 'p-3' : 'p-4 space-y-3'}`}>
               <div className="flex items-center justify-between">
                 <label className="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
@@ -1577,24 +1577,24 @@ export default function OverviewTab({
                     className="w-4 h-4 rounded text-amber-500 border-slate-300 focus:ring-amber-500/20"
                   />
                   <div className="flex items-center gap-1.5">
-                    <Sliders size={14} className="text-amber-500" />
-                    <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-tight">
-                      {t('tempCalibratorTitle', { defaultValue: 'Ambient Temperature & Proofing Calibrator' })}
+                    <Sliders size={15} className="text-amber-500" />
+                    <span className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-tight">
+                      {t('tempCalibratorTitle', { defaultValue: 'Ambient Temperature Calibrator' })}
                     </span>
                   </div>
                 </label>
                 {enableTempCalibrator && (
-                  <span className={`text-[9px] font-black uppercase tracking-wider border py-0.5 px-2 rounded-md transition duration-150 ${roomStatusColor}`}>
+                  <span className={`text-xs font-black uppercase tracking-wider border py-0.5 px-2 rounded-md transition duration-150 ${roomStatusColor}`}>
                     {roomStatus}
                   </span>
                 )}
               </div>
 
               {enableTempCalibrator && (
-                <div className="space-y-3 animate-rise">
+                <div className="space-y-2 mt-2 animate-rise">
                   {!isProMode && (
-                    <p className="text-[10px] text-slate-400 max-w-xl">
-                      {t('tempCalibratorDesc', { defaultValue: 'Adjusts sourdough fermentation estimates using biology-based thermodynamics. baseline room temperature is 21.0°C.' })}
+                    <p className="text-xs text-slate-400">
+                      {t('tempCalibratorDesc', { defaultValue: 'Adjusts sourdough fermentation estimates using biology-based thermodynamics. Baseline room temp: 21.0°C.' })}
                     </p>
                   )}
                   <div className="flex items-center gap-4">
@@ -1605,9 +1605,9 @@ export default function OverviewTab({
                       step="0.5"
                       value={ambientTemp}
                       onChange={(e) => setAmbientTemp(parseFloat(e.target.value))}
-                      className="flex-1 accent-amber-500 bg-slate-200 dark:bg-slate-800 h-1.5 rounded-lg cursor-pointer"
+                      className="flex-1 accent-amber-500 bg-slate-200 dark:bg-slate-800 h-2 rounded-lg cursor-pointer"
                     />
-                    <div className="p-1.5 px-3 rounded-xl bg-amber-500/10 border border-amber-500/20 font-mono font-black text-amber-600 dark:text-amber-400 text-sm tracking-tight shrink-0">
+                    <div className="p-1.5 px-3 rounded-xl bg-amber-500/10 border border-amber-500/20 font-mono font-black text-amber-600 dark:text-amber-400 text-base tracking-tight shrink-0">
                       {ambientTemp.toFixed(1)}°C
                     </div>
                   </div>
@@ -1616,7 +1616,7 @@ export default function OverviewTab({
             </div>
 
             {calculations && calculations.productBreakdown && calculations.productBreakdown.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-rise">
+              <div className="grid grid-cols-1 gap-6 animate-rise">
                 {(() => {
                   const groups = {};
                   calculations.productBreakdown.forEach((pb) => {
@@ -1707,114 +1707,130 @@ export default function OverviewTab({
                   const totalBatchWeight = group.flour + group.water + group.starter + group.salt + totalExtrasWeight;
 
                   return (
-                    <div key={idx} className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 flex flex-col justify-between space-y-4 hover:shadow-md transition">
-                      <div>
-                        <div className="flex flex-col gap-1 border-b border-slate-200 dark:border-slate-800/60 pb-3">
-                          <div className="flex items-center justify-between">
-                            <span className="font-extrabold text-slate-800 dark:text-slate-100 text-sm tracking-tight">
-                              {group.productNames.join(" & ")}
+                    <div key={idx} className="p-5 md:p-6 rounded-3xl bg-white dark:bg-slate-900/60 border-2 border-slate-200/80 dark:border-slate-800 shadow-md space-y-5">
+                      {/* Header: Batch Title & Big Batch Weight */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+                        <div>
+                          <h3 className="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
+                            <span>🥣</span>
+                            <span>{group.productNames.join(" & ")}</span>
+                          </h3>
+                          {!isProMode && (
+                            <span className="text-xs font-mono font-bold text-slate-400 mt-1 block">
+                              Hydration: {group.hydrationPct}% | Starter: {group.starterPct}% | Salt: {group.saltPct}%
                             </span>
-                            <span className="text-[10px] font-black uppercase tracking-wider bg-bakery-500/10 dark:bg-bakery-500/20 text-bakery-600 dark:text-bakery-400 px-2.5 py-1 rounded-full whitespace-nowrap">
-                              {t('totalBatchWeight', { defaultValue: 'Batch' })}: {Math.ceil(totalBatchWeight).toLocaleString()} g
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-wrap mt-1">
-                            <span className="text-[9px] font-mono bg-slate-200/50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded font-extrabold uppercase">
-                              Signature: {group.hydrationPct}% Hyd | {group.starterPct}% Start | {group.saltPct}% Salt
-                            </span>
-                          </div>
+                          )}
                         </div>
-
-                        {/* Ingredient Weights Grid */}
-                        <div className="grid grid-cols-2 gap-2 text-[11px] mt-4">
-                          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/50 flex justify-between">
-                            <span className="font-semibold text-slate-400">{t('totalFlour')}</span>
-                            <span className="font-bold text-slate-800 dark:text-white">
-                              {Math.ceil(group.flour).toLocaleString()} g
-                            </span>
-                          </div>
-                          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/50 flex justify-between">
-                            <span className="font-semibold text-slate-400">{t('totalWater')}</span>
-                            <span className="font-bold text-slate-800 dark:text-white">
-                              {Math.ceil(group.water).toLocaleString()} g
-                            </span>
-                          </div>
-                          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/50 flex justify-between">
-                            <span className="font-semibold text-slate-400">{t('totalStarter')}</span>
-                            <span className="font-bold text-slate-800 dark:text-white">
-                              {Math.ceil(group.starter).toLocaleString()} g
-                            </span>
-                          </div>
-                          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/50 flex justify-between">
-                            <span className="font-semibold text-slate-400">{t('totalSalt')}</span>
-                            <span className="font-bold text-slate-800 dark:text-white">
-                              {Math.ceil(group.salt).toLocaleString()} g
-                            </span>
-                          </div>
+                        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 px-4 py-2 rounded-2xl flex items-center gap-2 shrink-0">
+                          <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Bowl:</span>
+                          <strong className="text-xl md:text-2xl font-black font-mono">{Math.ceil(totalBatchWeight).toLocaleString()} g</strong>
                         </div>
-
-                        {/* Specific flour types inside the batch */}
-                        {Object.keys(group.floursBreakdown).length > 0 && (
-                          <div className="mt-3 p-3 bg-amber-500/5 dark:bg-amber-950/10 rounded-xl border border-amber-500/10">
-                            <span className="text-[9px] uppercase font-bold tracking-wider text-amber-600 dark:text-amber-400 block mb-1.5">🌾 {t('flourTypesBreakdown')}</span>
-                            <div className="flex flex-wrap gap-2">
-                              {Object.entries(group.floursBreakdown).map(([fName, fGrams]) => (
-                                <span key={fName} className="text-[10px] bg-white dark:bg-slate-950 border border-slate-200/40 dark:border-slate-800/40 px-2 py-1 rounded-lg font-bold text-slate-600 dark:text-slate-300">
-                                  {fName}: {Math.ceil(fGrams).toLocaleString()} g
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Specific extra ingredients inside the batch */}
-                        {Object.keys(group.extraIngredients).length > 0 && (
-                          <div className="mt-3 p-3 bg-slate-100/50 dark:bg-slate-950/40 rounded-xl border border-slate-200/50 dark:border-slate-800/50">
-                            <span className="text-[9px] uppercase font-bold tracking-wider text-slate-400 block mb-1.5">🧪 {t('enrichmentsFillingsExtras')}</span>
-                            <div className="flex flex-wrap gap-2">
-                              {Object.entries(group.extraIngredients).map(([extName, extGrams]) => (
-                                <span key={extName} className="text-[10px] bg-white dark:bg-slate-950 border border-slate-200/40 dark:border-slate-800/40 px-2 py-1 rounded-lg font-bold text-bakery-600 dark:text-bakery-400">
-                                  {extName}: {Math.ceil(extGrams).toLocaleString()} g
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Temperature Adjusted Proof Estimates Panel */}
-                        {enableTempCalibrator && (
-                          <div className="mt-4 p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/[0.04] border border-amber-500/20 text-xs flex flex-col gap-1.5 animate-rise">
-                            <span className="font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider text-[9px] flex items-center gap-1">
-                              🌡️ {t('tempAdjustedProofEstimates', { defaultValue: 'Ambient Temperature Proof Estimates' })}
-                            </span>
-                            <div className="grid grid-cols-2 gap-3 text-slate-600 dark:text-slate-300 font-medium">
-                              <div>
-                                <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{t('bulkFermentation', { defaultValue: 'Bulk Rise Time' })}:</span>
-                                <strong className="text-slate-800 dark:text-slate-100 font-mono block text-sm mt-0.5">{formatDuration(adjustedBulkTime)}</strong>
-                                <span className="text-[8px] text-slate-400 block mt-0.5">(baseline standard: 6h)</span>
-                              </div>
-                              <div>
-                                <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{t('finalProof', { defaultValue: 'Final Proof Time' })}:</span>
-                                <strong className="text-slate-800 dark:text-slate-100 font-mono block text-sm mt-0.5">{formatDuration(adjustedFinalTime)}</strong>
-                                <span className="text-[8px] text-slate-400 block mt-0.5">(baseline standard: 2.5h)</span>
-                              </div>
-                            </div>
-                          </div>
-                        )}
                       </div>
 
-                      {/* Scaling instructions checklist */}
-                      <div className="border-t border-slate-200 dark:border-slate-800/60 pt-4 mt-2">
-                        <span className="text-[10px] uppercase font-extrabold text-slate-400 block mb-2">{t('scalingInstructions')}</span>
-                        <div className="space-y-1.5 bg-white dark:bg-slate-950/30 border border-slate-200/40 dark:border-slate-800/40 p-3 rounded-xl">
+                      {/* Giant Recipe Weight Scale Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {/* Flour */}
+                        <div className="p-4 rounded-2xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200/60 dark:border-orange-800/40 text-center shadow-sm">
+                          <span className="text-xs font-black uppercase text-orange-600 dark:text-orange-400 block tracking-wider">{t('totalFlour')}</span>
+                          <span className="text-2xl md:text-3xl font-black font-mono text-slate-900 dark:text-white mt-1 block">
+                            {Math.ceil(group.flour).toLocaleString()} g
+                          </span>
+                        </div>
+
+                        {/* Water */}
+                        <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40 text-center shadow-sm">
+                          <span className="text-xs font-black uppercase text-blue-600 dark:text-blue-400 block tracking-wider">{t('totalWater')}</span>
+                          <span className="text-2xl md:text-3xl font-black font-mono text-slate-900 dark:text-white mt-1 block">
+                            {Math.ceil(group.water).toLocaleString()} g
+                          </span>
+                        </div>
+
+                        {/* Starter */}
+                        <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/40 text-center shadow-sm">
+                          <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400 block tracking-wider">{t('totalStarter')}</span>
+                          <span className="text-2xl md:text-3xl font-black font-mono text-slate-900 dark:text-white mt-1 block">
+                            {Math.ceil(group.starter).toLocaleString()} g
+                          </span>
+                        </div>
+
+                        {/* Salt */}
+                        <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/50 text-center shadow-sm">
+                          <span className="text-xs font-black uppercase text-slate-600 dark:text-slate-300 block tracking-wider">{t('totalSalt')}</span>
+                          <span className="text-2xl md:text-3xl font-black font-mono text-slate-900 dark:text-white mt-1 block">
+                            {Math.ceil(group.salt).toLocaleString()} g
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Flour Types Breakdown inside Batch */}
+                      {Object.keys(group.floursBreakdown).length > 0 && (
+                        <div className="p-4 bg-amber-500/5 dark:bg-amber-950/20 rounded-2xl border border-amber-500/20 space-y-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                            🌾 {t('flourTypesBreakdown')}
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                            {Object.entries(group.floursBreakdown).map(([fName, fGrams]) => (
+                              <div key={fName} className="p-3 bg-white dark:bg-slate-950 rounded-xl border border-amber-500/20 flex justify-between items-center shadow-sm">
+                                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{fName}</span>
+                                <strong className="font-mono text-base font-black text-amber-600 dark:text-amber-400">{Math.ceil(fGrams).toLocaleString()} g</strong>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Extras / Enrichments inside Batch */}
+                      {Object.keys(group.extraIngredients).length > 0 && (
+                        <div className="p-4 bg-purple-500/5 dark:bg-purple-950/20 rounded-2xl border border-purple-500/20 space-y-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
+                            🧪 {t('enrichmentsFillingsExtras')}
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                            {Object.entries(group.extraIngredients).map(([extName, extGrams]) => (
+                              <div key={extName} className="p-3 bg-white dark:bg-slate-950 rounded-xl border border-purple-500/20 flex justify-between items-center shadow-sm">
+                                <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{extName}</span>
+                                <strong className="font-mono text-base font-black text-purple-600 dark:text-purple-400">{Math.ceil(extGrams).toLocaleString()} g</strong>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Proofing Timer Estimates */}
+                      {enableTempCalibrator && (
+                        <div className="p-3.5 rounded-2xl bg-amber-500/10 dark:bg-amber-500/10 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                          <span className="font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5 text-xs">
+                            🌡️ Ambient Proof Estimates ({ambientTemp.toFixed(1)}°C)
+                          </span>
+                          <div className="flex items-center gap-4 text-slate-800 dark:text-slate-100 font-bold font-mono">
+                            <span>Bulk Rise: <strong className="text-amber-600 dark:text-amber-400 font-black text-sm">{formatDuration(adjustedBulkTime)}</strong></span>
+                            <span>Final Proof: <strong className="text-amber-600 dark:text-amber-400 font-black text-sm">{formatDuration(adjustedFinalTime)}</strong></span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Dough Portioning & Scaling Checklist */}
+                      <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+                        <span className="text-xs uppercase font-black tracking-wider text-slate-400 block">
+                          ⚖️ {t('scalingInstructions')}
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {group.variants.map((v, vIdx) => (
-                            <div key={vIdx} className="flex justify-between items-center text-[10px] border-b border-dashed border-slate-200 dark:border-slate-800/50 pb-1.5 last:border-0 last:pb-0 font-medium">
-                              <span className="text-slate-600 dark:text-slate-300">
-                                {v.productName} ({v.size}) x <strong className="font-extrabold text-slate-800 dark:text-slate-200">{v.quantity}</strong>
-                              </span>
-                              <span className="font-bold text-bakery-600 dark:text-bakery-400">
-                                ⚖️ {t('portionWeight', { defaultValue: 'Portion' })}: {Math.ceil(v.singleDoughWeight).toLocaleString()} g
-                              </span>
+                            <div key={vIdx} className="p-3.5 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-200 dark:border-slate-800 flex justify-between items-center shadow-sm">
+                              <div>
+                                <span className="font-extrabold text-slate-900 dark:text-slate-100 text-sm block">
+                                  {v.productName} ({v.size})
+                                </span>
+                                <span className="text-xs font-bold text-slate-400">
+                                  Quantity: <strong className="text-slate-700 dark:text-slate-200 font-mono font-black">{v.quantity} units</strong>
+                                </span>
+                              </div>
+                              <div className="bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl text-right">
+                                <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block">Portion Each</span>
+                                <strong className="font-mono text-emerald-600 dark:text-emerald-400 text-base md:text-lg font-black block">
+                                  {Math.ceil(v.singleDoughWeight).toLocaleString()} g
+                                </strong>
+                              </div>
                             </div>
                           ))}
                         </div>
