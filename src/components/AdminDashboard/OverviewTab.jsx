@@ -900,21 +900,21 @@ export default function OverviewTab({
 
           {/* Baker's Financial Margin & Costing Panel */}
           {calculations && (
-            <div className="glass-panel rounded-2xl p-4 border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm space-y-3">
+            <div className={`glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm space-y-3 ${isProMode ? 'p-3' : 'p-4'}`}>
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-base">💰</span>
                   <div>
                     <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">
-                      {t('financialPerformanceTitle', { defaultValue: "Baker's Financial Performance" })}
+                      {isProMode ? 'Financial Details' : t('financialPerformanceTitle', { defaultValue: "Baker's Financial Performance" })}
                     </h4>
                     {!showOverviewFinancials && (
-                      <p className="text-[9px] text-slate-400 mt-0.5 font-medium">
-                        € {calculateBatchRevenue().toFixed(2)} {t('grossSales', { defaultValue: 'Gross Sales' })} | {t('projectedProfit', { defaultValue: 'Projected Net Profit' })}: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">€ {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}</strong>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-bold">
+                        € {calculateBatchRevenue().toFixed(2)} {t('grossSales', { defaultValue: 'gross sales' })} | {t('projectedProfit', { defaultValue: 'net profit' })}: <strong className="text-emerald-600 dark:text-emerald-400 font-black">€ {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}</strong>
                       </p>
                     )}
-                    {showOverviewFinancials && (
-                      <p className="text-[10px] text-slate-400 mt-0.5">
+                    {showOverviewFinancials && !isProMode && (
+                      <p className="text-xs text-slate-400 mt-0.5">
                         {t('financialPerformanceDesc', { defaultValue: "Projected batch profitability, dynamic margin calculations, and ingredient unit costing." })}
                       </p>
                     )}
@@ -929,7 +929,7 @@ export default function OverviewTab({
                     const profit = revenue - cost;
                     const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
                     return (
-                      <div className="px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-black flex items-center gap-1">
+                      <div className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-black flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
                         {margin.toFixed(1)}% {t('marginBadge', { defaultValue: 'Margin' })}
                       </div>
@@ -940,7 +940,7 @@ export default function OverviewTab({
                   <button
                     type="button"
                     onClick={() => setShowOverviewFinancials(!showOverviewFinancials)}
-                    className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 text-[9px] font-extrabold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 text-xs font-extrabold text-slate-600 dark:text-slate-300 transition cursor-pointer"
                   >
                     {showOverviewFinancials ? t('hideDetails', { defaultValue: 'Hide details' }) : t('showDetails', { defaultValue: 'Show details' })}
                   </button>
@@ -951,21 +951,21 @@ export default function OverviewTab({
                 <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-850 animate-rise">
                   {/* Financial values grid */}
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="p-5 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                      <span className="text-[9px] uppercase font-extrabold tracking-wider text-slate-400 block">{t('grossSales', { defaultValue: 'Gross Sales' })}</span>
-                      <span className="text-2xl md:text-3xl font-black text-slate-800 dark:text-slate-100 mt-2 block">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                      <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('grossSales', { defaultValue: 'Gross Sales' })}</span>
+                      <span className="text-2xl md:text-3xl font-black text-slate-800 dark:text-slate-100 mt-1 block font-mono">
                         € {calculateBatchRevenue().toFixed(2)}
                       </span>
                     </div>
-                    <div className="p-5 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                      <span className="text-[9px] uppercase font-extrabold tracking-wider text-slate-400 block">{t('ingredientCost', { defaultValue: 'Ingredient Cost' })}</span>
-                      <span className="text-2xl md:text-3xl font-black text-rose-500 mt-2 block">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                      <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('ingredientCost', { defaultValue: 'Ingredient Cost' })}</span>
+                      <span className="text-2xl md:text-3xl font-black text-rose-500 mt-1 block font-mono">
                         - € {calculateBatchCost().toFixed(2)}
                       </span>
                     </div>
-                    <div className="p-5 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                      <span className="text-[9px] uppercase font-extrabold tracking-wider text-slate-400 block">{t('projectedProfit', { defaultValue: 'Projected Net Profit' })}</span>
-                      <span className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-2 block">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                      <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('projectedProfit', { defaultValue: 'Projected Net Profit' })}</span>
+                      <span className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block font-mono">
                         € {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}
                       </span>
                     </div>
@@ -976,7 +976,7 @@ export default function OverviewTab({
                     <button
                       type="button"
                       onClick={() => setShowMarginBreakdown(!showMarginBreakdown)}
-                      className="w-full flex items-center justify-between text-xs font-bold text-slate-500 hover:text-bakery-600 transition"
+                      className="w-full flex items-center justify-between text-xs font-extrabold text-slate-500 hover:text-amber-600 transition"
                     >
                       <span>📋 {t('costBreakdownDetails', { defaultValue: 'Ingredient Cost Breakdown' })}</span>
                       <span>{showMarginBreakdown ? '▲' : '▼'}</span>
@@ -988,7 +988,7 @@ export default function OverviewTab({
                           <div key={idx} className="flex justify-between items-center text-xs pb-1.5 border-b border-slate-100 dark:border-slate-850 last:border-0 last:pb-0">
                             <div className="flex flex-col">
                               <span className="font-semibold text-slate-700 dark:text-slate-300">{item.name}</span>
-                              <span className="text-[9px] text-slate-400 font-mono">{(item.weightGrams >= 1000 ? `${(Math.ceil(item.weightGrams) / 1000).toFixed(3)} kg` : `${Math.ceil(item.weightGrams)} g`)} @ € {item.unitCost.toFixed(2)}/kg</span>
+                              <span className="text-[10px] text-slate-400 font-mono">{(item.weightGrams >= 1000 ? `${(Math.ceil(item.weightGrams) / 1000).toFixed(3)} kg` : `${Math.ceil(item.weightGrams)} g`)} @ € {item.unitCost.toFixed(2)}/kg</span>
                             </div>
                             <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
                               € {item.totalCost.toFixed(2)}
@@ -1007,8 +1007,8 @@ export default function OverviewTab({
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/40 flex-wrap gap-2">
               <h4 className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                <span className="bg-amber-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">1</span>
-                {t('step1StarterFeeding', { defaultValue: 'Step 1: Sourdough Starter Feeding Assistant' })}
+                <span className="bg-amber-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs font-black">1</span>
+                {isProMode ? 'Starter Feeding' : t('step1StarterFeeding', { defaultValue: 'Step 1: Sourdough Starter Feeding Assistant' })}
               </h4>
 
               {/* Toggle Ratio Mode vs Direct Seed Mode */}
@@ -1022,7 +1022,7 @@ export default function OverviewTab({
                 }`}
               >
                 <span>{enableRatioAutoCalc ? '⚡ Auto-Ratio Calculator ON' : '⚖️ Auto-Ratio Calculator OFF'}</span>
-                <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-black ${
+                <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-black ${
                   enableRatioAutoCalc ? 'bg-slate-950 text-amber-400' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
                 }`}>
                   {enableRatioAutoCalc ? 'AUTO SEED' : 'DIRECT INPUT'}
@@ -1072,21 +1072,23 @@ export default function OverviewTab({
                     <div key={profile.id} className="glass-card rounded-3xl p-5 border border-amber-500/20 bg-amber-500/5 dark:bg-amber-950/10 space-y-4 animate-rise">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-500/10">
                         <div className="flex items-center gap-2">
-                          <span className="text-lg">🧪</span>
+                          <span className="text-xl">🧪</span>
                           <div>
-                            <h4 className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                              {profile.name} Feeding Assistant
+                            <h4 className="text-sm font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                              {isProMode ? profile.name : `${profile.name} Feeding Assistant`}
                             </h4>
-                            <p className="text-[10px] text-slate-400">
-                              {t('starterFeedingDesc', { defaultValue: 'Calculate exact proportions to scale up your starter seed to the required weight tonight.' })}
-                            </p>
+                            {!isProMode && (
+                              <p className="text-xs text-slate-400">
+                                {t('starterFeedingDesc', { defaultValue: 'Calculate exact proportions to scale up your starter seed to the required weight tonight.' })}
+                              </p>
+                            )}
                           </div>
                         </div>
 
                         {/* Starter Profile Selector */}
                         <div className="flex items-center gap-3">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 whitespace-nowrap">
+                            <span className="text-xs font-black uppercase tracking-wider text-slate-400 whitespace-nowrap">
                               Starter:
                             </span>
                             <select
@@ -1097,7 +1099,7 @@ export default function OverviewTab({
                                   [sb.name]: e.target.value
                                 });
                               }}
-                              className="py-1 px-2.5 text-[11px] font-extrabold rounded-xl border border-amber-500/20 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                              className="py-1 px-2.5 text-xs font-extrabold rounded-xl border border-amber-500/20 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                             >
                               {starters.map(s => (
                                 <option key={s.id} value={s.name}>
@@ -1106,7 +1108,7 @@ export default function OverviewTab({
                               ))}
                             </select>
                           </div>
-                          <div className="bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-lg text-[9px] font-black tracking-wide whitespace-nowrap">
+                          <div className="bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-lg text-xs font-black tracking-wide whitespace-nowrap">
                             ⚙️ {profile.feedingMethod === 'method-b' ? 'Adaptive' : 'Preset'}
                           </div>
                         </div>
@@ -1115,11 +1117,11 @@ export default function OverviewTab({
                       {/* Ratio presets & Custom Ratio Input */}
                       <div className="space-y-1.5 animate-rise">
                         <div className="flex items-center justify-between">
-                          <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                          <label className="text-xs font-black uppercase tracking-wider text-slate-400 block">
                             {t('starterFeedingRatio', { defaultValue: 'Choose Feeding Ratio (Seed : Flour : Water)' })}
                           </label>
-                          <span className={`text-[10px] font-mono font-bold ${enableRatioAutoCalc ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}`}>
-                            {enableRatioAutoCalc ? `Active Ratio: ${currentPresetRatio}` : '🔒 Ratio Selection Disabled (Fixed Seed Mode)'}
+                          <span className={`text-xs font-mono font-bold ${enableRatioAutoCalc ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                            {enableRatioAutoCalc ? `Active Ratio: ${currentPresetRatio}` : '🔒 Ratio Selection Disabled'}
                           </span>
                         </div>
 
@@ -1141,7 +1143,7 @@ export default function OverviewTab({
                                     setStarterPresetRatio(ratio);
                                   }
                                 }}
-                                className={`py-2 px-1 text-center rounded-xl text-[10px] font-black border transition duration-200 hover:scale-[1.02] cursor-pointer ${
+                                className={`py-2 px-1 text-center rounded-xl text-xs font-black border transition duration-200 hover:scale-[1.02] cursor-pointer ${
                                   currentPresetRatio === ratio
                                     ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/10'
                                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-amber-500/50'
@@ -1154,7 +1156,7 @@ export default function OverviewTab({
 
                           {/* Custom Ratio Input Field */}
                           <div className="w-full sm:w-36 flex items-center gap-1.5">
-                            <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap">Custom:</span>
+                            <span className="text-xs font-bold text-slate-400 whitespace-nowrap">Custom:</span>
                             <input
                               type="text"
                               disabled={!enableRatioAutoCalc}
@@ -1176,8 +1178,8 @@ export default function OverviewTab({
                           </div>
                         </div>
 
-                        {!enableRatioAutoCalc && (
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400 italic bg-slate-500/5 p-2 rounded-xl border border-slate-500/10 text-center">
+                        {!enableRatioAutoCalc && !isProMode && (
+                          <div className="text-xs text-slate-500 dark:text-slate-400 italic bg-slate-500/5 p-2 rounded-xl border border-slate-500/10 text-center">
                             💡 Ratio selection disabled when Auto-Ratio is OFF. Enter your inactive starter seed weight below, and the system will tell you the exact flour & water needed to reach your total batch target.
                           </div>
                         )}
@@ -1186,8 +1188,8 @@ export default function OverviewTab({
                       {/* Seed & Reserve Inputs */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                            {t('availableSeedLabel', { defaultValue: 'Starter seed in your jar (g)' })} {!enableRatioAutoCalc ? <span className="text-[9px] text-emerald-500 font-bold">(Your Actual Seed)</span> : <span className="text-[9px] text-amber-500 font-normal">(Manual Seed)</span>}
+                          <label className="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
+                            {t('availableSeedLabel', { defaultValue: 'Starter seed in jar (g)' })} {!enableRatioAutoCalc ? <span className="text-emerald-500 font-bold">(Your Actual Seed)</span> : <span className="text-amber-500 font-normal">(Manual)</span>}
                           </label>
                           <input
                             type="number"
@@ -1208,12 +1210,12 @@ export default function OverviewTab({
                                 setAvailableStarterSeed(val);
                               }
                             }}
-                            className="p-2 w-full text-xs rounded-xl border dark:bg-slate-950 dark:border-slate-800 bg-white font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                            className="p-2.5 w-full text-base rounded-xl border dark:bg-slate-950 dark:border-slate-800 bg-white font-mono font-black text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                          <label className="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">
                             {t('desiredReserveLabel', { defaultValue: 'Desired leftover in jar (g)' })}
                           </label>
                           <input
@@ -1235,14 +1237,14 @@ export default function OverviewTab({
                                 setStarterReserve(val);
                               }
                             }}
-                            className="p-2 w-full text-xs rounded-xl border dark:bg-slate-950 dark:border-slate-800 bg-white font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                            className="p-2.5 w-full text-base rounded-xl border dark:bg-slate-950 dark:border-slate-800 bg-white font-mono font-black text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                           />
                         </div>
 
-                        <div className="bg-slate-950/10 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/50 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                          🎯 {t('bakingTarget', { defaultValue: 'Baking Target' })}: <strong className="text-slate-700 dark:text-slate-200">{target}g</strong><br />
-                          🌾 {t('scaledTarget', { defaultValue: 'For Scraping Loss' })} ({starterWasteFactor}%): <strong className="text-slate-700 dark:text-slate-200">{scaledTarget}g</strong><br />
-                          📈 {t('totalWithReserve', { defaultValue: 'Total Target (incl. reserve)' })}: <strong className="text-slate-700 dark:text-slate-200">{totalTarget}g</strong>
+                        <div className="bg-slate-950/10 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/50 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                          🎯 {t('bakingTarget', { defaultValue: 'Baking Target' })}: <strong className="text-slate-700 dark:text-slate-200 font-mono font-black text-sm">{target}g</strong><br />
+                          🌾 {t('scaledTarget', { defaultValue: 'For Scraping Loss' })} ({starterWasteFactor}%): <strong className="text-slate-700 dark:text-slate-200 font-mono font-black text-sm">{scaledTarget}g</strong><br />
+                          📈 {t('totalWithReserve', { defaultValue: 'Total Target' })}: <strong className="text-slate-700 dark:text-slate-200 font-mono font-black text-sm">{totalTarget}g</strong>
                         </div>
                       </div>
 
@@ -1261,59 +1263,57 @@ export default function OverviewTab({
                               : 'N/A';
 
                             return (
-                              <div className="p-5 rounded-2xl border border-blue-500/15 bg-blue-500/5 dark:bg-blue-950/10 space-y-3 animate-rise">
+                              <div className="p-5 rounded-2xl border border-blue-500/15 bg-blue-500/5 dark:bg-blue-950/10 space-y-4 animate-rise">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <span className="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 block">
                                     ⚖️ Fixed Seed Weight Feed ({seedVal}g seed in jar)
                                   </span>
-                                  <span className="text-[10px] font-extrabold text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
-                                    AUTO-RATIO OFF (FIXED SEED)
+                                  <span className="text-xs font-extrabold text-blue-500 bg-blue-500/10 px-2.5 py-1 rounded border border-blue-500/20">
+                                    AUTO-RATIO OFF
                                   </span>
                                 </div>
-                                <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
-                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>🧪 {t('starterSeedInput', { defaultValue: 'Inactive Starter Seed In Jar' })}:</span>
-                                    <strong className="font-mono text-slate-800 dark:text-slate-100">{seedVal} g</strong>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-700 dark:text-slate-200">
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200/50 dark:border-slate-800/60 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">🧪 {t('starterSeedInput', { defaultValue: 'Starter Seed In Jar' })}:</span>
+                                    <strong className="font-mono text-slate-900 dark:text-slate-100 text-xl font-black">{seedVal} g</strong>
                                   </div>
-                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>🥖 {t('addFlourRatio', { defaultValue: 'Add Flour' })}:</span>
-                                    <strong className="font-mono text-blue-600 dark:text-blue-400 font-bold">{feedFlour} g</strong>
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-blue-500/30 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">🥖 {t('addFlourRatio', { defaultValue: 'Add Flour' })}:</span>
+                                    <strong className="font-mono text-blue-600 dark:text-blue-400 text-xl font-black">{feedFlour} g</strong>
                                   </div>
                                   {profile.floursBreakdown && profile.floursBreakdown.length > 0 && (
-                                    <div className="pl-3 border-l border-blue-500/20 ml-2 py-0.5 space-y-1 bg-blue-500/[0.01] p-1.5 rounded-lg">
+                                    <div className="sm:col-span-2 pl-3 border-l-2 border-blue-500/30 ml-1 py-1 space-y-1 bg-blue-500/[0.02] p-2 rounded-lg">
                                       {profile.floursBreakdown.map((fb, fbIdx) => {
                                         const fbGrams = Math.ceil(feedFlour * (fb.percentage / 100));
                                         return (
-                                          <div key={fbIdx} className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                                          <div key={fbIdx} className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                                             <span>↳ {fb.name} ({fb.percentage}%):</span>
-                                            <strong className="font-mono">{fbGrams} g</strong>
+                                            <strong className="font-mono font-bold">{fbGrams} g</strong>
                                           </div>
                                         );
                                       })}
                                     </div>
                                   )}
-                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>💧 {t('addWaterRatio', { defaultValue: 'Add Water' })}:</span>
-                                    <strong className="font-mono text-blue-600 dark:text-blue-400 font-bold">{feedWater} g</strong>
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-blue-500/30 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">💧 {t('addWaterRatio', { defaultValue: 'Add Water' })}:</span>
+                                    <strong className="font-mono text-blue-600 dark:text-blue-400 text-xl font-black">{feedWater} g</strong>
                                   </div>
-                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5 text-xs text-slate-400">
-                                    <span>📊 {t('resultingRatio', { defaultValue: 'Resulting Feeding Ratio' })}:</span>
-                                    <strong className="font-mono text-slate-500">{resultingRatio}</strong>
-                                  </div>
-                                  <div className="flex justify-between pt-1 font-bold">
-                                    <span>📈 {t('totalYieldProduced', { defaultValue: 'Total Starter Produced' })}:</span>
-                                    <strong className="font-mono text-blue-600 dark:text-blue-400 text-base">{totalYield} g</strong>
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200/50 dark:border-slate-800/60 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">📈 {t('totalYieldProduced', { defaultValue: 'Total Starter Produced' })}:</span>
+                                    <strong className="font-mono text-blue-600 dark:text-blue-400 text-xl font-black">{totalYield} g</strong>
                                   </div>
                                 </div>
 
-                                {isExcess ? (
-                                  <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-center text-[11px] text-amber-600 dark:text-amber-400 leading-normal font-semibold">
-                                    ✨ <strong>Starter Already Sufficient:</strong> Your inactive starter in jar ({seedVal}g) already meets or exceeds your {totalTarget}g total target. No extra flour or water required.
-                                  </div>
-                                ) : (
-                                  <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-center text-[10px] text-emerald-700 dark:text-emerald-400 leading-normal font-semibold">
-                                    ✨ <strong>Exact Match:</strong> Adding {feedFlour}g flour and {feedWater}g water to your {seedVal}g seed produces exactly {totalYield}g starter — covering your {scaledTarget}g batch requirement plus {reserveVal}g jar reserve.
-                                  </div>
+                                {!isProMode && (
+                                  isExcess ? (
+                                    <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-center text-xs text-amber-600 dark:text-amber-400 leading-normal font-semibold">
+                                      ✨ <strong>Starter Already Sufficient:</strong> Your inactive starter in jar ({seedVal}g) already meets or exceeds your {totalTarget}g total target. No extra flour or water required.
+                                    </div>
+                                  ) : (
+                                    <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-center text-xs text-emerald-700 dark:text-emerald-400 leading-normal font-semibold">
+                                      ✨ <strong>Exact Match:</strong> Adding {feedFlour}g flour and {feedWater}g water to your {seedVal}g seed produces exactly {totalYield}g starter — covering your {scaledTarget}g batch requirement plus {reserveVal}g jar reserve.
+                                    </div>
+                                  )
                                 )}
                               </div>
                             );
@@ -1332,49 +1332,53 @@ export default function OverviewTab({
                             const requiredWater = Math.ceil(weightPerPart * waterParts);
 
                             return (
-                              <div className="p-5 rounded-2xl border border-amber-500/15 bg-amber-500/5 dark:bg-amber-950/5 space-y-3 animate-rise">
+                              <div className="p-5 rounded-2xl border border-amber-500/15 bg-amber-500/5 dark:bg-amber-950/5 space-y-4 animate-rise">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 block">
                                     ⚡ Auto Target Batch Feed ({currentPresetRatio} ratio split)
                                   </span>
-                                  <span className="text-[10px] font-extrabold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                                    ⚡ AUTO-RATIO MODE ON
+                                  <span className="text-xs font-extrabold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                                    AUTO-RATIO ON
                                   </span>
                                 </div>
-                                <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
-                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>🧪 {t('starterSeedRequired', { defaultValue: 'Starter Seed Required (Auto-Calculated)' })}:</span>
-                                    <strong className="font-mono text-amber-600 dark:text-amber-400 text-base">{requiredSeed} g</strong>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-700 dark:text-slate-200">
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-amber-500/40 flex justify-between items-center shadow-sm">
+                                    <span className="text-xs font-bold text-slate-500">🧪 {t('starterSeedRequired', { defaultValue: 'Seed Required' })}:</span>
+                                    <strong className="font-mono text-amber-600 dark:text-amber-400 text-xl font-black">{requiredSeed} g</strong>
                                   </div>
-                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>🥖 {t('addFlourRequired', { defaultValue: 'Add Flour' })}:</span>
-                                    <strong className="font-mono text-slate-800 dark:text-slate-100">{requiredFlour} g</strong>
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200/50 dark:border-slate-800/60 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">🥖 {t('addFlourRequired', { defaultValue: 'Add Flour' })}:</span>
+                                    <strong className="font-mono text-slate-800 dark:text-slate-100 text-xl font-black">{requiredFlour} g</strong>
                                   </div>
                                   {profile.floursBreakdown && profile.floursBreakdown.length > 0 && (
-                                    <div className="pl-3 border-l border-amber-500/20 ml-2 py-0.5 space-y-1 bg-amber-500/[0.01] p-1.5 rounded-lg">
+                                    <div className="sm:col-span-2 pl-3 border-l-2 border-amber-500/30 ml-1 py-1 space-y-1 bg-amber-500/[0.02] p-2 rounded-lg">
                                       {profile.floursBreakdown.map((fb, fbIdx) => {
                                         const fbGrams = Math.ceil(requiredFlour * (fb.percentage / 100));
                                         return (
-                                          <div key={fbIdx} className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                                          <div key={fbIdx} className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
                                             <span>↳ {fb.name} ({fb.percentage}%):</span>
-                                            <strong className="font-mono">{fbGrams} g</strong>
+                                            <strong className="font-mono font-bold">{fbGrams} g</strong>
                                           </div>
                                         );
                                       })}
                                     </div>
                                   )}
-                                  <div className="flex justify-between border-b dark:border-slate-800 pb-1.5">
-                                    <span>💧 {t('addWaterRequired', { defaultValue: 'Add Water' })}:</span>
-                                    <strong className="font-mono text-slate-800 dark:text-slate-100">{requiredWater} g</strong>
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200/50 dark:border-slate-800/60 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">💧 {t('addWaterRequired', { defaultValue: 'Add Water' })}:</span>
+                                    <strong className="font-mono text-slate-800 dark:text-slate-100 text-xl font-black">{requiredWater} g</strong>
                                   </div>
-                                  <div className="flex justify-between pt-1 font-bold">
-                                    <span>📈 {t('totalBatchTargetProduced', { defaultValue: 'Total Starter Produced' })}:</span>
-                                    <strong className="font-mono text-slate-800 dark:text-slate-100">{requiredSeed + requiredFlour + requiredWater} g</strong>
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200/50 dark:border-slate-800/60 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">📈 {t('totalBatchTargetProduced', { defaultValue: 'Total Starter Produced' })}:</span>
+                                    <strong className="font-mono text-amber-600 dark:text-amber-400 text-xl font-black">{requiredSeed + requiredFlour + requiredWater} g</strong>
                                   </div>
                                 </div>
-                                <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-center text-[10px] text-amber-700 dark:text-amber-300 leading-normal font-semibold">
-                                  🥣 Scoop exactly <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredSeed}g</strong> Sourdough Starter seed from your mother jar, add <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredFlour}g</strong> flour and <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredWater}g</strong> water. Tomorrow morning, you will have exactly <strong className="text-amber-600 dark:text-amber-400 font-bold">{scaledTarget}g</strong> for your batch and <strong className="text-amber-600 dark:text-amber-400 font-bold">{reserveVal}g</strong> pristine reserve left in your jar.
-                                </div>
+
+                                {!isProMode && (
+                                  <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-center text-xs text-amber-700 dark:text-amber-300 leading-normal font-semibold">
+                                    🥣 Scoop exactly <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredSeed}g</strong> seed, add <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredFlour}g</strong> flour and <strong className="text-amber-600 dark:text-amber-400 font-bold">{requiredWater}g</strong> water for <strong className="text-amber-600 dark:text-amber-400 font-bold">{scaledTarget}g</strong> batch + <strong className="text-amber-600 dark:text-amber-400 font-bold">{reserveVal}g</strong> reserve.
+                                  </div>
+                                )}
                               </div>
                             );
                           })()
@@ -1393,55 +1397,55 @@ export default function OverviewTab({
           <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800/40">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-850">
               <h4 className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                <span className="bg-bakery-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">2</span>
-                {t('step2IngredientTotals', { defaultValue: 'Step 2: Ingredient Totals & Flour Breakdown' })}
+                <span className="bg-amber-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs font-black">2</span>
+                {isProMode ? 'Ingredient Totals' : t('step2IngredientTotals', { defaultValue: 'Step 2: Ingredient Totals & Flour Breakdown' })}
               </h4>
             </div>
 
             {/* Flour, water, starter, salt boxes */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="p-3.5 rounded-xl bg-orange-50/50 dark:bg-orange-950/10 border border-orange-200/30 text-center">
-                <span className="text-[10px] uppercase tracking-wider font-extrabold text-orange-600 block">{t('flourRequired')}</span>
-                <span className="text-base font-black text-slate-800 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalFlourGrams).toLocaleString()} g</span>
-                <span className="text-[9px] text-slate-400 block mt-0.5">{(calculations.summary.totalFlourGrams / 1000).toFixed(3)} kg</span>
+              <div className="p-4 rounded-2xl bg-orange-50/50 dark:bg-orange-950/20 border border-orange-200/40 text-center shadow-sm">
+                <span className="text-xs uppercase tracking-wider font-black text-orange-600 dark:text-orange-400 block">{t('flourRequired')}</span>
+                <span className="text-xl md:text-2xl font-black font-mono text-slate-900 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalFlourGrams).toLocaleString()} g</span>
+                <span className="text-xs text-slate-400 font-bold block mt-0.5">{(calculations.summary.totalFlourGrams / 1000).toFixed(3)} kg</span>
                 {(() => {
                   const flourShortages = getBatchShortages().filter(s => s.name !== 'Salt' && s.name !== 'Sourdough Starter');
                   return flourShortages.length > 0 ? (
-                    <span className="text-[10px] mt-1.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 py-0.5 px-2 rounded-lg inline-block font-black animate-pulse">
+                    <span className="text-xs mt-1.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 py-0.5 px-2 rounded-lg inline-block font-black animate-pulse">
                       ⚠️ {flourShortages.length} {t('short', { defaultValue: 'short' })}
                     </span>
                   ) : null;
                 })()}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/10 border border-blue-200/30 text-center">
-                <span className="text-[10px] uppercase tracking-wider font-extrabold text-blue-600 block">{t('waterRequired')}</span>
-                <span className="text-base font-black text-slate-800 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalWaterGrams).toLocaleString()} g</span>
-                <span className="text-[9px] text-slate-400 block mt-0.5">{(calculations.summary.totalWaterGrams / 1000).toFixed(3)} L</span>
+              <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/40 text-center shadow-sm">
+                <span className="text-xs uppercase tracking-wider font-black text-blue-600 dark:text-blue-400 block">{t('waterRequired')}</span>
+                <span className="text-xl md:text-2xl font-black font-mono text-slate-900 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalWaterGrams).toLocaleString()} g</span>
+                <span className="text-xs text-slate-400 font-bold block mt-0.5">{(calculations.summary.totalWaterGrams / 1000).toFixed(3)} L</span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/10 border border-amber-200/30 text-center">
-                <span className="text-[10px] uppercase tracking-wider font-extrabold text-amber-600 block">{t('starterLeaven')}</span>
-                <span className="text-base font-black text-slate-800 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalStarterGrams).toLocaleString()} g</span>
-                <span className="text-[9px] text-slate-400 block mt-0.5">{(calculations.summary.totalStarterGrams / 1000).toFixed(3)} kg</span>
+              <div className="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/40 text-center shadow-sm">
+                <span className="text-xs uppercase tracking-wider font-black text-amber-600 dark:text-amber-400 block">{t('starterLeaven')}</span>
+                <span className="text-xl md:text-2xl font-black font-mono text-slate-900 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalStarterGrams).toLocaleString()} g</span>
+                <span className="text-xs text-slate-400 font-bold block mt-0.5">{(calculations.summary.totalStarterGrams / 1000).toFixed(3)} kg</span>
                 {(() => {
                   const starterShortage = getBatchShortages().find(s => s.name === 'Sourdough Starter');
                   return starterShortage ? (
-                    <span className="text-[10px] mt-1.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 py-0.5 px-2 rounded-lg inline-block font-black animate-pulse">
+                    <span className="text-xs mt-1.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 py-0.5 px-2 rounded-lg inline-block font-black animate-pulse">
                       ⚠️ {t('short', { defaultValue: 'Short' })} {starterShortage.shortKg.toFixed(3)} kg
                     </span>
                   ) : null;
                 })()}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-100/50 dark:bg-slate-800/10 border border-slate-300/30 text-center">
-                <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-600 block">{t('fineSeaSalt')}</span>
-                <span className="text-base font-black text-slate-800 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalSaltGrams).toLocaleString()} g</span>
-                <span className="text-[9px] text-slate-400 block mt-0.5">{(calculations.summary.totalSaltGrams / 1000).toFixed(3)} kg</span>
+              <div className="p-4 rounded-2xl bg-slate-100/50 dark:bg-slate-800/20 border border-slate-300/40 text-center shadow-sm">
+                <span className="text-xs uppercase tracking-wider font-black text-slate-600 dark:text-slate-300 block">{t('fineSeaSalt')}</span>
+                <span className="text-xl md:text-2xl font-black font-mono text-slate-900 dark:text-white mt-1 block">{Math.ceil(calculations.summary.totalSaltGrams).toLocaleString()} g</span>
+                <span className="text-xs text-slate-400 font-bold block mt-0.5">{(calculations.summary.totalSaltGrams / 1000).toFixed(3)} kg</span>
                 {(() => {
                   const saltShortage = getBatchShortages().find(s => s.name === 'Salt');
                   return saltShortage ? (
-                    <span className="text-[10px] mt-1.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 py-0.5 px-2 rounded-lg inline-block font-black animate-pulse">
+                    <span className="text-xs mt-1.5 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 py-0.5 px-2 rounded-lg inline-block font-black animate-pulse">
                       ⚠️ {t('short', { defaultValue: 'Short' })} {saltShortage.shortKg.toFixed(3)} kg
                     </span>
                   ) : null;
@@ -1456,8 +1460,8 @@ export default function OverviewTab({
                   <span className="text-xs uppercase font-extrabold tracking-widest text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                     🌾 {t('flourTypesBreakdown', { defaultValue: 'Flour Types Breakdown' })}
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400">
-                    {t('totalFlour', { defaultValue: 'Total Flour' })}: <strong className="font-mono text-slate-700 dark:text-slate-200">{Math.ceil(calculations.summary.totalFlourGrams).toLocaleString()} g</strong>
+                  <span className="text-xs font-bold text-slate-400">
+                    {t('totalFlour', { defaultValue: 'Total Flour' })}: <strong className="font-mono text-slate-800 dark:text-slate-100 text-sm font-black">{Math.ceil(calculations.summary.totalFlourGrams).toLocaleString()} g</strong>
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -1473,13 +1477,13 @@ export default function OverviewTab({
                         }`}
                       >
                         <div className="flex justify-between items-center w-full">
-                          <span className="font-bold text-slate-800 dark:text-slate-200">{fb.name}</span>
-                          <span className="font-black text-amber-600 dark:text-amber-400 font-mono text-sm">
+                          <span className="font-bold text-slate-800 dark:text-slate-200 text-sm">{fb.name}</span>
+                          <span className="font-black text-amber-600 dark:text-amber-400 font-mono text-base">
                             {Math.ceil(fb.grams).toLocaleString()} g
                           </span>
                         </div>
                         {shortItem && (
-                          <div className="text-[9px] text-amber-600 dark:text-amber-400 font-black mt-2 pt-1.5 border-t border-amber-500/10 flex items-center gap-1">
+                          <div className="text-xs text-amber-600 dark:text-amber-400 font-black mt-2 pt-1.5 border-t border-amber-500/10 flex items-center gap-1">
                             <span>⚠️ Short: {Math.ceil(shortItem.shortKg * 1000).toLocaleString()} g</span>
                           </div>
                         )}
@@ -1511,13 +1515,13 @@ export default function OverviewTab({
                         }`}
                       >
                         <div className="flex justify-between items-center w-full">
-                          <span className="font-bold text-slate-800 dark:text-slate-200">{extra.name}</span>
-                          <span className="font-black text-bakery-600 dark:text-bakery-400 font-mono text-sm">
+                          <span className="font-bold text-slate-800 dark:text-slate-200 text-sm">{extra.name}</span>
+                          <span className="font-black text-amber-600 dark:text-amber-400 font-mono text-base">
                             {Math.ceil(extra.grams).toLocaleString()} g
                           </span>
                         </div>
                         {shortExtra && (
-                          <div className="text-[9px] text-amber-600 dark:text-amber-400 font-black mt-2 pt-1.5 border-t border-amber-500/10 flex items-center gap-1">
+                          <div className="text-xs text-amber-600 dark:text-amber-400 font-black mt-2 pt-1.5 border-t border-amber-500/10 flex items-center gap-1">
                             <span>⚠️ Short: {Math.ceil(shortExtra.shortKg * 1000).toLocaleString()} g</span>
                           </div>
                         )}
