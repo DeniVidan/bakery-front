@@ -992,13 +992,44 @@ export default function OverviewTab({
                             <span className="text-sm font-bold text-slate-500">TARGET: {totalTarget} g</span>
                           </div>
 
-                          {/* RATIO SELECTION & DESIRED LEFTOVER IN JAR CONTROLS */}
-                          <div className="space-y-2 p-3 border-2 border-amber-500/40 bg-amber-500/5">
-                            {/* TOP ROW: DESIRED LEFTOVER IN JAR FOR NEXT BAKE */}
+                          {/* RATIO SELECTION & STARTER WEIGHT CONTROLS */}
+                          <div className="space-y-2.5 p-3 border-2 border-amber-500/40 bg-amber-500/5">
+                            {/* TOP ROW: SEED IN JAR & LEFTOVER IN JAR */}
                             <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-amber-500/20">
+                              {/* 1. SEED IN JAR */}
                               <div className="flex items-center gap-2">
                                 <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">
-                                  🫙 LEFTOVER IN JAR AFTER USE (RESERVE):
+                                  🧪 1. SEED IN JAR:
+                                </span>
+                                <input
+                                  type="number"
+                                  value={getVal(availableStarterSeed, activeStarterName, 100)}
+                                  onChange={(e) => {
+                                    const raw = e.target.value;
+                                    let val = raw;
+                                    if (raw !== "") {
+                                      val = parseInt(raw, 10);
+                                      if (isNaN(val)) val = "";
+                                    }
+                                    if (typeof availableStarterSeed === 'object' && availableStarterSeed !== null) {
+                                      setAvailableStarterSeed({
+                                        ...availableStarterSeed,
+                                        [activeStarterName]: val
+                                      });
+                                    } else {
+                                      setAvailableStarterSeed(val);
+                                    }
+                                  }}
+                                  className="w-24 px-2 py-1 text-sm font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
+                                  placeholder="100"
+                                />
+                                <span className="text-xs font-black uppercase text-slate-500">g</span>
+                              </div>
+
+                              {/* 2. LEFTOVER IN JAR AFTER USE (RESERVE) */}
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">
+                                  🫙 2. LEFTOVER IN JAR (RESERVE):
                                 </span>
                                 <input
                                   type="number"
@@ -1030,10 +1061,10 @@ export default function OverviewTab({
                               </span>
                             </div>
 
-                            {/* BOTTOM ROW: RATIO SELECTOR (WHEN ON) VS INACTIVE SEED INPUT (WHEN OFF) */}
+                            {/* BOTTOM ROW: RATIO SELECTOR (WHEN ON) */}
                             {enableRatioAutoCalc ? (
                               <div className="flex flex-wrap items-center gap-2 pt-1">
-                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">SELECT RATIO:</span>
+                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">FEEDING RATIO:</span>
                                 <div className="flex flex-wrap items-center gap-1">
                                   {['1:1:1', '1:2:2', '1:3:3', '1:4:4', '1:5:5'].map((ratio) => (
                                     <button
@@ -1078,36 +1109,8 @@ export default function OverviewTab({
                                 />
                               </div>
                             ) : (
-                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">ENTER SEED IN JAR:</span>
-                                  <input
-                                    type="number"
-                                    value={getVal(availableStarterSeed, activeStarterName, 100)}
-                                    onChange={(e) => {
-                                      const raw = e.target.value;
-                                      let val = raw;
-                                      if (raw !== "") {
-                                        val = parseInt(raw, 10);
-                                        if (isNaN(val)) val = "";
-                                      }
-                                      if (typeof availableStarterSeed === 'object' && availableStarterSeed !== null) {
-                                        setAvailableStarterSeed({
-                                          ...availableStarterSeed,
-                                          [activeStarterName]: val
-                                        });
-                                      } else {
-                                        setAvailableStarterSeed(val);
-                                      }
-                                    }}
-                                    className="w-28 px-3 py-1 text-sm font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
-                                    placeholder="100"
-                                  />
-                                  <span className="text-xs font-black uppercase text-slate-500">g</span>
-                                </div>
-                                <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase">
-                                  🔒 RATIO LOCKED (DIRECT SEED FEED)
-                                </span>
+                              <div className="pt-1 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase">
+                                🔒 AUTO-RATIO OFF: Direct Seed Feeding Active (Ratio locked. Water & Flour auto-calculated based on Seed in Jar).
                               </div>
                             )}
                           </div>
