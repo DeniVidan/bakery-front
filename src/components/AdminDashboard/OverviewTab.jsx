@@ -898,109 +898,412 @@ export default function OverviewTab({
         {/* Left 2 Columns: Chronological bake workflow */}
         <div className="lg:col-span-2 space-y-8">
 
-          {/* Baker's Financial Margin & Costing Panel */}
-          {calculations && (
-            <div className={`glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm space-y-3 ${isProMode ? 'p-3' : 'p-4'}`}>
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-base">💰</span>
-                  <div>
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">
-                      {isProMode ? 'Financial Details' : t('financialPerformanceTitle', { defaultValue: "Baker's Financial Performance" })}
-                    </h4>
-                    {!showOverviewFinancials && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-bold">
-                        € {calculateBatchRevenue().toFixed(2)} {t('grossSales', { defaultValue: 'gross sales' })} | {t('projectedProfit', { defaultValue: 'net profit' })}: <strong className="text-emerald-600 dark:text-emerald-400 font-black">€ {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}</strong>
-                      </p>
-                    )}
-                    {showOverviewFinancials && !isProMode && (
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        {t('financialPerformanceDesc', { defaultValue: "Projected batch profitability, dynamic margin calculations, and ingredient unit costing." })}
-                      </p>
-                    )}
-                  </div>
+          {/* PRO MODE VS STANDARD MODE BRANCH */}
+          {isProMode ? (
+            /* ULTRA-RAW BRUTALIST MIXING BENCH SHEET FOR PRO MODE */
+            <div className="space-y-8 py-2 font-mono text-slate-900 dark:text-slate-100">
+              {/* Top Control Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-slate-900 dark:border-slate-100">
+                <div>
+                  <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight flex items-center gap-2">
+                    <span>⚡</span>
+                    <span>PRO MIXING BENCH SHEET</span>
+                  </h2>
+                  <p className="text-xs font-bold text-slate-500 uppercase mt-0.5">
+                    {selectedCalculationBatchId === 'all' ? 'ALL BATCHES COMBINED' : `BATCH: ${selectedCalculationBatchId}`}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {/* Net Margin pill */}
-                  {(() => {
-                    const revenue = calculateBatchRevenue();
-                    const cost = calculateBatchCost();
-                    const profit = revenue - cost;
-                    const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
-                    return (
-                      <div className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-black flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-                        {margin.toFixed(1)}% {t('marginBadge', { defaultValue: 'Margin' })}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Toggle expand button */}
                   <button
                     type="button"
-                    onClick={() => setShowOverviewFinancials(!showOverviewFinancials)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 text-xs font-extrabold text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                    onClick={() => setEnableRatioAutoCalc(!enableRatioAutoCalc)}
+                    className="px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-slate-100 dark:text-slate-900 font-black text-xs uppercase tracking-wider cursor-pointer"
                   >
-                    {showOverviewFinancials ? t('hideDetails', { defaultValue: 'Hide details' }) : t('showDetails', { defaultValue: 'Show details' })}
+                    STARTER MODE: {enableRatioAutoCalc ? 'AUTO-RATIO ON' : 'AUTO-RATIO OFF'}
                   </button>
                 </div>
               </div>
 
-              {showOverviewFinancials && (
-                <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-850 animate-rise">
-                  {/* Financial values grid */}
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                      <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('grossSales', { defaultValue: 'Gross Sales' })}</span>
-                      <span className="text-2xl md:text-3xl font-black text-slate-800 dark:text-slate-100 mt-1 block font-mono">
-                        € {calculateBatchRevenue().toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                      <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('ingredientCost', { defaultValue: 'Ingredient Cost' })}</span>
-                      <span className="text-2xl md:text-3xl font-black text-rose-500 mt-1 block font-mono">
-                        - € {calculateBatchCost().toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                      <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('projectedProfit', { defaultValue: 'Projected Net Profit' })}</span>
-                      <span className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block font-mono">
-                        € {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
+              {/* 1. STARTER FEEDING SECTION */}
+              <div className="space-y-4">
+                <div className="flex justify-between items-center border-b border-amber-500/40 pb-1">
+                  <h3 className="text-sm font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                    1. STARTER FEEDING
+                  </h3>
+                  <span className="text-xs font-bold text-slate-500">RAW WEIGHTS</span>
+                </div>
 
-                  {/* Expandable Accordion for Cost Breakdown */}
-                  <div className="pt-2 border-t border-slate-150 dark:border-slate-800/40">
-                    <button
-                      type="button"
-                      onClick={() => setShowMarginBreakdown(!showMarginBreakdown)}
-                      className="w-full flex items-center justify-between text-xs font-extrabold text-slate-500 hover:text-amber-600 transition"
-                    >
-                      <span>📋 {t('costBreakdownDetails', { defaultValue: 'Ingredient Cost Breakdown' })}</span>
-                      <span>{showMarginBreakdown ? '▲' : '▼'}</span>
-                    </button>
+                {calculations && calculations.summary.startersBreakdown && calculations.summary.startersBreakdown.length > 0 ? (
+                  <div className="space-y-6">
+                    {calculations.summary.startersBreakdown.map((sb) => {
+                      const activeStarterName = starterOverrides[sb.name] || sb.name;
+                      const target = Math.ceil(sb.grams);
+                      if (target <= 0) return null;
 
-                    {showMarginBreakdown && (
-                      <div className="mt-2.5 space-y-2 bg-slate-950/10 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/50 max-h-48 overflow-y-auto">
-                        {getBatchCostItems().map((item, idx) => (
-                          <div key={idx} className="flex justify-between items-center text-xs pb-1.5 border-b border-slate-100 dark:border-slate-850 last:border-0 last:pb-0">
-                            <div className="flex flex-col">
-                              <span className="font-semibold text-slate-700 dark:text-slate-300">{item.name}</span>
-                              <span className="text-[10px] text-slate-400 font-mono">{(item.weightGrams >= 1000 ? `${(Math.ceil(item.weightGrams) / 1000).toFixed(3)} kg` : `${Math.ceil(item.weightGrams)} g`)} @ € {item.unitCost.toFixed(2)}/kg</span>
-                            </div>
-                            <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                              € {item.totalCost.toFixed(2)}
-                            </span>
+                      const profile = starters.find(s => s.name === activeStarterName) || {
+                        id: 'standard-starter',
+                        name: activeStarterName || 'Standard Sourdough Starter',
+                        seedParts: 1,
+                        flourParts: 2,
+                        waterParts: 2
+                      };
+
+                      const scaledTarget = Math.ceil(target * (1 + (starterWasteFactor / 100)));
+                      const getVal = (stateObj, starterName, defaultVal) => {
+                        if (typeof stateObj === 'object' && stateObj !== null) {
+                          return stateObj[starterName] !== undefined ? stateObj[starterName] : defaultVal;
+                        }
+                        return stateObj !== undefined && stateObj !== "" ? stateObj : defaultVal;
+                      };
+
+                      const reserveVal = parseFloat(getVal(starterReserve, activeStarterName, 100)) || 0;
+                      const seedVal = parseFloat(getVal(availableStarterSeed, activeStarterName, 100)) || 0;
+                      const totalTarget = scaledTarget + reserveVal;
+
+                      let seedWeight = 0;
+                      let flourWeight = 0;
+                      let waterWeight = 0;
+
+                      if (!enableRatioAutoCalc) {
+                        const neededAddition = Math.max(0, totalTarget - seedVal);
+                        flourWeight = Math.ceil(neededAddition / 2);
+                        waterWeight = Math.ceil(neededAddition / 2);
+                        seedWeight = seedVal;
+                      } else {
+                        const currentPresetRatio = (() => {
+                          const r = getVal(starterPresetRatio, activeStarterName, '');
+                          if (r) return r;
+                          return `${profile.seedParts || 1}:${profile.flourParts || 2}:${profile.waterParts || 2}`;
+                        })();
+                        const [seedParts, flourParts, waterParts] = currentPresetRatio.split(':').map(Number);
+                        const totalParts = (seedParts || 1) + (flourParts || 2) + (waterParts || 2);
+                        const weightPerPart = totalTarget / (totalParts || 5);
+                        seedWeight = Math.ceil(weightPerPart * (seedParts || 1));
+                        flourWeight = Math.ceil(weightPerPart * (flourParts || 2));
+                        waterWeight = Math.ceil(weightPerPart * (waterParts || 2));
+                      }
+
+                      return (
+                        <div key={profile.id} className="space-y-2">
+                          <div className="text-base font-black uppercase text-slate-900 dark:text-slate-100 flex justify-between items-center">
+                            <span>🧪 {profile.name}</span>
+                            <span className="text-sm font-bold text-slate-500">TARGET: {totalTarget} g</span>
                           </div>
-                        ))}
-                      </div>
-                    )}
+
+                          {/* Raw Big Numbers Row */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left">
+                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100">
+                              <div className="text-[10px] font-black uppercase text-slate-500">SEED IN JAR</div>
+                              <div className="text-3xl font-black">{seedWeight} g</div>
+                            </div>
+                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100">
+                              <div className="text-[10px] font-black uppercase text-slate-500">ADD WATER</div>
+                              <div className="text-3xl font-black">{waterWeight} g</div>
+                            </div>
+                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100">
+                              <div className="text-[10px] font-black uppercase text-slate-500">ADD FLOUR</div>
+                              <div className="text-3xl font-black">{flourWeight} g</div>
+                            </div>
+                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-slate-100 dark:text-slate-900">
+                              <div className="text-[10px] font-black uppercase opacity-80">TOTAL YIELD</div>
+                              <div className="text-3xl font-black">{seedWeight + flourWeight + waterWeight} g</div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
+                ) : (
+                  <div className="text-xs font-bold text-slate-400 uppercase">NO STARTER FEEDING REQUIRED</div>
+                )}
+              </div>
+
+              {/* 2. BOWL MIXING & PORTIONS SECTION */}
+              <div className="space-y-6 pt-4 border-t-2 border-slate-900 dark:border-slate-100">
+                <div className="flex justify-between items-center border-b border-amber-500/40 pb-1">
+                  <h3 className="text-sm font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                    2. BOWL MIXING & PORTIONS
+                  </h3>
+                  <span className="text-xs font-bold text-slate-500">SEQUENTIAL ORDER</span>
+                </div>
+
+                {calculations && calculations.productBreakdown && calculations.productBreakdown.length > 0 ? (
+                  <div className="space-y-8">
+                    {(() => {
+                      const groups = {};
+                      calculations.productBreakdown.forEach((pb) => {
+                        const singleFlour = pb.flour / pb.quantity;
+                        if (!singleFlour || singleFlour === 0) return;
+                        
+                        const singleWater = pb.water / pb.quantity;
+                        const singleStarter = pb.starter / pb.quantity;
+                        const singleSalt = pb.salt / pb.quantity;
+                        
+                        const hydrationPct = Math.round((singleWater / singleFlour) * 100);
+                        const starterPct = Math.round((singleStarter / singleFlour) * 100);
+                        const saltPct = Math.round((singleSalt / singleFlour) * 100 * 10) / 10;
+                        
+                        const floursPct = Object.entries(pb.floursBreakdown || {}).map(([fName, fGrams]) => {
+                          const pct = Math.round((fGrams / pb.flour) * 100);
+                          return { name: fName, pct };
+                        }).filter(item => item.pct > 0);
+                        floursPct.sort((a, b) => a.name.localeCompare(b.name));
+                        const sortedFloursStr = floursPct.map(item => `${item.name}:${item.pct}%`).join(',');
+                        
+                        const extrasPct = Object.entries(pb.extraIngredients || {}).map(([extName, extGrams]) => {
+                          const pct = Math.round((extGrams / pb.flour) * 100);
+                          return { name: extName, pct };
+                        }).filter(item => item.pct > 0);
+                        extrasPct.sort((a, b) => a.name.localeCompare(b.name));
+                        const sortedExtrasStr = extrasPct.map(item => `${item.name}:${item.pct}%`).join(',');
+                        
+                        const signature = `H${hydrationPct}:S${starterPct}:Sa${saltPct}:F[${sortedFloursStr}]:E[${sortedExtrasStr}]`;
+                        
+                        if (!groups[signature]) {
+                          groups[signature] = {
+                            signature,
+                            hydrationPct,
+                            starterPct,
+                            saltPct,
+                            flour: 0,
+                            water: 0,
+                            starter: 0,
+                            salt: 0,
+                            floursBreakdown: {},
+                            extraIngredients: {},
+                            productNames: [],
+                            variants: [],
+                            floursPctList: floursPct,
+                            extrasPctList: extrasPct
+                          };
+                        }
+                        
+                        const g = groups[signature];
+                        g.flour += pb.flour;
+                        g.water += pb.water;
+                        g.starter += pb.starter;
+                        g.salt += pb.salt;
+                        
+                        if (!g.productNames.includes(pb.productName)) {
+                          g.productNames.push(pb.productName);
+                        }
+                        
+                        if (pb.floursBreakdown) {
+                          Object.entries(pb.floursBreakdown).forEach(([fName, fGrams]) => {
+                            g.floursBreakdown[fName] = (g.floursBreakdown[fName] || 0) + fGrams;
+                          });
+                        }
+                        
+                        if (pb.extraIngredients) {
+                          Object.entries(pb.extraIngredients).forEach(([extName, extGrams]) => {
+                            g.extraIngredients[extName] = (g.extraIngredients[extName] || 0) + extGrams;
+                          });
+                        }
+                        
+                        const singleExtras = Object.values(pb.extraIngredients || {}).reduce((acc, curr) => acc + curr, 0) / pb.quantity;
+                        const singleDoughWeight = singleFlour + singleWater + singleStarter + singleSalt + singleExtras;
+                        
+                        g.variants.push({
+                          productName: pb.productName,
+                          size: pb.variantSize,
+                          quantity: pb.quantity,
+                          singleFlour,
+                          singleDoughWeight
+                        });
+                      });
+
+                      return Object.values(groups);
+                    })().map((group, idx) => {
+                      const totalExtrasWeight = Object.values(group.extraIngredients).reduce((a, b) => a + Number(b || 0), 0);
+                      const totalBatchWeight = group.flour + group.water + group.starter + group.salt + totalExtrasWeight;
+
+                      return (
+                        <div key={idx} className="space-y-3 pb-6 border-b-2 border-slate-300 dark:border-slate-800 last:border-0">
+                          {/* Batch Header */}
+                          <div className="flex justify-between items-baseline border-b-2 border-slate-900 dark:border-slate-100 pb-1">
+                            <span className="text-lg md:text-xl font-black uppercase">🥣 {group.productNames.join(" & ")}</span>
+                            <span className="text-xl md:text-2xl font-black">TOTAL BOWL: {Math.ceil(totalBatchWeight)} g</span>
+                          </div>
+
+                          {/* Sequential Mixing List */}
+                          <div className="space-y-2 text-base">
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
+                              <span className="font-black text-slate-600 dark:text-slate-400">1. FLOUR</span>
+                              <span className="text-3xl font-black">{Math.ceil(group.flour)} g</span>
+                            </div>
+
+                            {/* Flour Breakdown if multiple */}
+                            {Object.keys(group.floursBreakdown).length > 1 && (
+                              <div className="pl-4 space-y-1 text-sm text-amber-600 dark:text-amber-400 font-bold">
+                                {Object.entries(group.floursBreakdown).map(([fName, fGrams]) => (
+                                  <div key={fName} className="flex justify-between">
+                                    <span>↳ {fName.toUpperCase()}</span>
+                                    <span className="font-mono text-base font-black">{Math.ceil(fGrams)} g</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
+                              <span className="font-black text-slate-600 dark:text-slate-400">2. WATER</span>
+                              <span className="text-3xl font-black">{Math.ceil(group.water)} g</span>
+                            </div>
+
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
+                              <span className="font-black text-slate-600 dark:text-slate-400">3. STARTER</span>
+                              <span className="text-3xl font-black">{Math.ceil(group.starter)} g</span>
+                            </div>
+
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
+                              <span className="font-black text-slate-600 dark:text-slate-400">4. SALT</span>
+                              <span className="text-3xl font-black">{Math.ceil(group.salt)} g</span>
+                            </div>
+
+                            {/* Extras if any */}
+                            {Object.keys(group.extraIngredients).length > 0 && (
+                              <div className="space-y-1 py-1.5 border-b border-slate-200 dark:border-slate-800">
+                                <div className="flex justify-between items-center">
+                                  <span className="font-black text-purple-600 dark:text-purple-400">5. EXTRAS</span>
+                                  <span className="text-3xl font-black">{Math.ceil(totalExtrasWeight)} g</span>
+                                </div>
+                                <div className="pl-4 space-y-1 text-sm text-purple-600 dark:text-purple-400 font-bold">
+                                  {Object.entries(group.extraIngredients).map(([extName, extGrams]) => (
+                                    <div key={extName} className="flex justify-between">
+                                      <span>↳ {extName.toUpperCase()}</span>
+                                      <span className="font-mono text-base font-black">{Math.ceil(extGrams)} g</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Portioning Weights */}
+                          <div className="mt-4 p-4 border-2 border-slate-900 dark:border-slate-100 bg-slate-100 dark:bg-slate-900">
+                            <span className="text-xs font-black uppercase block text-slate-500 mb-2">⚖️ DIVIDE & PORTION ON SCALE:</span>
+                            {group.variants.map((v, vIdx) => (
+                              <div key={vIdx} className="flex flex-col sm:flex-row sm:items-center justify-between text-base font-black gap-1">
+                                <span>{v.productName.toUpperCase()} ({v.quantity} UNITS @ {v.size}):</span>
+                                <span className="text-xl md:text-2xl font-mono text-emerald-600 dark:text-emerald-400 font-black">
+                                  {Math.ceil(v.singleDoughWeight)} g EACH
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-xs font-bold text-slate-400 uppercase">NO BOWL MIXING DATA</div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* STANDARD MODE WITH FULL UI CARDS & PANELS */
+            <>
+              {/* Baker's Financial Margin & Costing Panel */}
+              {calculations && (
+                <div className="glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm space-y-3 p-4">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">💰</span>
+                      <div>
+                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">
+                          {t('financialPerformanceTitle', { defaultValue: "Baker's Financial Performance" })}
+                        </h4>
+                        {!showOverviewFinancials && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-bold">
+                            € {calculateBatchRevenue().toFixed(2)} {t('grossSales', { defaultValue: 'gross sales' })} | {t('projectedProfit', { defaultValue: 'net profit' })}: <strong className="text-emerald-600 dark:text-emerald-400 font-black">€ {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}</strong>
+                          </p>
+                        )}
+                        {showOverviewFinancials && (
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            {t('financialPerformanceDesc', { defaultValue: "Projected batch profitability, dynamic margin calculations, and ingredient unit costing." })}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {(() => {
+                        const revenue = calculateBatchRevenue();
+                        const cost = calculateBatchCost();
+                        const profit = revenue - cost;
+                        const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
+                        return (
+                          <div className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-black flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                            {margin.toFixed(1)}% {t('marginBadge', { defaultValue: 'Margin' })}
+                          </div>
+                        );
+                      })()}
+
+                      <button
+                        type="button"
+                        onClick={() => setShowOverviewFinancials(!showOverviewFinancials)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 text-xs font-extrabold text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                      >
+                        {showOverviewFinancials ? t('hideDetails', { defaultValue: 'Hide details' }) : t('showDetails', { defaultValue: 'Show details' })}
+                      </button>
+                    </div>
+                  </div>
+
+                  {showOverviewFinancials && (
+                    <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-850 animate-rise">
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                          <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('grossSales', { defaultValue: 'Gross Sales' })}</span>
+                          <span className="text-2xl md:text-3xl font-black text-slate-800 dark:text-slate-100 mt-1 block font-mono">
+                            € {calculateBatchRevenue().toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                          <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('ingredientCost', { defaultValue: 'Ingredient Cost' })}</span>
+                          <span className="text-2xl md:text-3xl font-black text-rose-500 mt-1 block font-mono">
+                            - € {calculateBatchCost().toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
+                          <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('projectedProfit', { defaultValue: 'Projected Net Profit' })}</span>
+                          <span className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block font-mono">
+                            € {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-150 dark:border-slate-800/40">
+                        <button
+                          type="button"
+                          onClick={() => setShowMarginBreakdown(!showMarginBreakdown)}
+                          className="w-full flex items-center justify-between text-xs font-extrabold text-slate-500 hover:text-amber-600 transition"
+                        >
+                          <span>📋 {t('costBreakdownDetails', { defaultValue: 'Ingredient Cost Breakdown' })}</span>
+                          <span>{showMarginBreakdown ? '▲' : '▼'}</span>
+                        </button>
+
+                        {showMarginBreakdown && (
+                          <div className="mt-2.5 space-y-2 bg-slate-950/10 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/50 max-h-48 overflow-y-auto">
+                            {getBatchCostItems().map((item, idx) => (
+                              <div key={idx} className="flex justify-between items-center text-xs pb-1.5 border-b border-slate-100 dark:border-slate-850 last:border-0 last:pb-0">
+                                <div className="flex flex-col">
+                                  <span className="font-semibold text-slate-700 dark:text-slate-300">{item.name}</span>
+                                  <span className="text-[10px] text-slate-400 font-mono">{(item.weightGrams >= 1000 ? `${(Math.ceil(item.weightGrams) / 1000).toFixed(3)} kg` : `${Math.ceil(item.weightGrams)} g`)} @ € {item.unitCost.toFixed(2)}/kg</span>
+                                </div>
+                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                                  € {item.totalCost.toFixed(2)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </>
           )}
 
           {/* STEP 1: Sourdough Starter Feeding Assistant */}
