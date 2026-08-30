@@ -992,81 +992,125 @@ export default function OverviewTab({
                             <span className="text-sm font-bold text-slate-500">TARGET: {totalTarget} g</span>
                           </div>
 
-                          {/* RATIO SELECTION (WHEN ON) VS INACTIVE SEED INPUT (WHEN OFF) */}
-                          {enableRatioAutoCalc ? (
-                            <div className="flex flex-wrap items-center gap-2 p-2 border-2 border-amber-500/40 bg-amber-500/5">
-                              <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">SELECT RATIO:</span>
-                              <div className="flex flex-wrap items-center gap-1">
-                                {['1:1:1', '1:2:2', '1:3:3', '1:4:4', '1:5:5'].map((ratio) => (
-                                  <button
-                                    key={ratio}
-                                    type="button"
-                                    onClick={() => {
-                                      if (typeof starterPresetRatio === 'object' && starterPresetRatio !== null) {
-                                        setStarterPresetRatio({
-                                          ...starterPresetRatio,
-                                          [activeStarterName]: ratio
-                                        });
-                                      } else {
-                                        setStarterPresetRatio(ratio);
-                                      }
-                                    }}
-                                    className={`px-2.5 py-1 text-xs font-black border-2 transition cursor-pointer ${
-                                      currentPresetRatio === ratio
-                                        ? 'bg-amber-500 text-slate-950 border-amber-500'
-                                        : 'border-slate-900 dark:border-slate-100 text-slate-700 dark:text-slate-300'
-                                    }`}
-                                  >
-                                    {ratio}
-                                  </button>
-                                ))}
-                              </div>
-                              <input
-                                type="text"
-                                value={currentPresetRatio}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  if (typeof starterPresetRatio === 'object' && starterPresetRatio !== null) {
-                                    setStarterPresetRatio({
-                                      ...starterPresetRatio,
-                                      [activeStarterName]: val
-                                    });
-                                  } else {
-                                    setStarterPresetRatio(val);
-                                  }
-                                }}
-                                className="w-20 px-2 py-1 text-xs font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 text-center"
-                                placeholder="1:2:2"
-                              />
-                            </div>
-                          ) : (
-                            <div className="flex flex-wrap items-center justify-between gap-2 p-2 border-2 border-amber-500/40 bg-amber-500/5">
+                          {/* RATIO SELECTION & DESIRED LEFTOVER IN JAR CONTROLS */}
+                          <div className="space-y-2 p-3 border-2 border-amber-500/40 bg-amber-500/5">
+                            {/* TOP ROW: DESIRED LEFTOVER IN JAR FOR NEXT BAKE */}
+                            <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-amber-500/20">
                               <div className="flex items-center gap-2">
-                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">ENTER SEED IN JAR:</span>
+                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">
+                                  🫙 LEFTOVER IN JAR AFTER USE (RESERVE):
+                                </span>
                                 <input
                                   type="number"
-                                  value={seedVal}
+                                  value={getVal(starterReserve, activeStarterName, 100)}
                                   onChange={(e) => {
-                                    const val = e.target.value;
-                                    if (typeof availableStarterSeed === 'object' && availableStarterSeed !== null) {
-                                      setAvailableStarterSeed({
-                                        ...availableStarterSeed,
+                                    const raw = e.target.value;
+                                    let val = raw;
+                                    if (raw !== "") {
+                                      val = parseInt(raw, 10);
+                                      if (isNaN(val)) val = "";
+                                    }
+                                    if (typeof starterReserve === 'object' && starterReserve !== null) {
+                                      setStarterReserve({
+                                        ...starterReserve,
                                         [activeStarterName]: val
                                       });
                                     } else {
-                                      setAvailableStarterSeed(val);
+                                      setStarterReserve(val);
                                     }
                                   }}
-                                  className="w-28 px-3 py-1 text-base font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
+                                  className="w-24 px-2 py-1 text-sm font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
                                   placeholder="100"
                                 />
                                 <span className="text-xs font-black uppercase text-slate-500">g</span>
                               </div>
-                              <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase">
-                                🔒 RATIO LOCKED (DIRECT SEED FEED)
+
+                              <span className="text-[11px] font-extrabold text-slate-500 uppercase">
+                                {enableRatioAutoCalc ? '⚡ AUTO-RATIO MODE' : '⚖️ DIRECT SEED MODE'}
                               </span>
                             </div>
-                          )}
+
+                            {/* BOTTOM ROW: RATIO SELECTOR (WHEN ON) VS INACTIVE SEED INPUT (WHEN OFF) */}
+                            {enableRatioAutoCalc ? (
+                              <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">SELECT RATIO:</span>
+                                <div className="flex flex-wrap items-center gap-1">
+                                  {['1:1:1', '1:2:2', '1:3:3', '1:4:4', '1:5:5'].map((ratio) => (
+                                    <button
+                                      key={ratio}
+                                      type="button"
+                                      onClick={() => {
+                                        if (typeof starterPresetRatio === 'object' && starterPresetRatio !== null) {
+                                          setStarterPresetRatio({
+                                            ...starterPresetRatio,
+                                            [activeStarterName]: ratio
+                                          });
+                                        } else {
+                                          setStarterPresetRatio(ratio);
+                                        }
+                                      }}
+                                      className={`px-2.5 py-1 text-xs font-black border-2 transition cursor-pointer ${
+                                        currentPresetRatio === ratio
+                                          ? 'bg-amber-500 text-slate-950 border-amber-500'
+                                          : 'border-slate-900 dark:border-slate-100 text-slate-700 dark:text-slate-300'
+                                      }`}
+                                    >
+                                      {ratio}
+                                    </button>
+                                  ))}
+                                </div>
+                                <input
+                                  type="text"
+                                  value={currentPresetRatio}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    if (typeof starterPresetRatio === 'object' && starterPresetRatio !== null) {
+                                      setStarterPresetRatio({
+                                        ...starterPresetRatio,
+                                        [activeStarterName]: val
+                                      });
+                                    } else {
+                                      setStarterPresetRatio(val);
+                                    }
+                                  }}
+                                  className="w-20 px-2 py-1 text-xs font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 text-center"
+                                  placeholder="1:2:2"
+                                />
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">ENTER SEED IN JAR:</span>
+                                  <input
+                                    type="number"
+                                    value={getVal(availableStarterSeed, activeStarterName, 100)}
+                                    onChange={(e) => {
+                                      const raw = e.target.value;
+                                      let val = raw;
+                                      if (raw !== "") {
+                                        val = parseInt(raw, 10);
+                                        if (isNaN(val)) val = "";
+                                      }
+                                      if (typeof availableStarterSeed === 'object' && availableStarterSeed !== null) {
+                                        setAvailableStarterSeed({
+                                          ...availableStarterSeed,
+                                          [activeStarterName]: val
+                                        });
+                                      } else {
+                                        setAvailableStarterSeed(val);
+                                      }
+                                    }}
+                                    className="w-28 px-3 py-1 text-sm font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
+                                    placeholder="100"
+                                  />
+                                  <span className="text-xs font-black uppercase text-slate-500">g</span>
+                                </div>
+                                <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase">
+                                  🔒 RATIO LOCKED (DIRECT SEED FEED)
+                                </span>
+                              </div>
+                            )}
+                          </div>
 
                           {/* Raw Big Numbers Row */}
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left">
