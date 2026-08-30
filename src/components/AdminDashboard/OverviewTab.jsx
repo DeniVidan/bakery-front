@@ -1303,8 +1303,6 @@ export default function OverviewTab({
                   )}
                 </div>
               )}
-            </>
-          )}
 
           {/* STEP 1: Sourdough Starter Feeding Assistant */}
           <div className="space-y-4">
@@ -2148,6 +2146,8 @@ export default function OverviewTab({
               </div>
             )}
           </div>
+            </>
+          )}
 
           {/* STEP 4: Unified Batch Orders & Progress Management */}
           {selectedCalculationBatchId && selectedCalculationBatchId !== 'all' && (
