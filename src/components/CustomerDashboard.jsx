@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { 
@@ -15,7 +16,10 @@ import {
   Sunset,
   AlertCircle,
   RotateCw,
-  ChevronDown
+  ChevronDown,
+  Calendar,
+  Plus,
+  Check
 } from 'lucide-react';
 
 const generateUpcomingDates = (bakingDays = ['Tuesday', 'Saturday'], count = 6, leadTimeHours = 72, bakeTimeOfDay = '06:00', seasons = []) => {
@@ -137,6 +141,16 @@ export default function CustomerDashboard() {
   const [loyaltyStatus, setLoyaltyStatus] = useState(null);
   const [loadingLoyalty, setLoadingLoyalty] = useState(false);
   const [closedDates, setClosedDates] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [showCreateSubModal, setShowCreateSubModal] = useState(false);
+  const [createSubVariantId, setCreateSubVariantId] = useState('');
+  const [createSubQuantity, setCreateSubQuantity] = useState(1);
+  const [createSubDay, setCreateSubDay] = useState('Tuesday');
+  const [createSubTimeSlot, setCreateSubTimeSlot] = useState('09:00 - 10:30');
+
+  const [editingRescheduleSub, setEditingRescheduleSub] = useState(null);
+  const [rescheduleDay, setRescheduleDay] = useState('Tuesday');
+  const [rescheduleTimeSlot, setRescheduleTimeSlot] = useState('09:00 - 10:30');
 
   const [prevQty, setPrevQty] = useState(0);
   const [badgeAnimate, setBadgeAnimate] = useState(false);
@@ -299,7 +313,80 @@ export default function CustomerDashboard() {
     fetchStandingOrders();
     fetchSettings();
     fetchLoyaltyStatus();
+    fetchProducts();
   }, []);
+
+  const fetchProducts = async () => {
+    try {
+      const res = await authFetch('/api/products');
+      if (res.ok) {
+        const data = await res.json();
+        setProducts(data.products || []);
+      }
+    } catch (err) {}
+  };
+
+  const handleCreateSubscription = async (e) => {
+    e.preventDefault();
+    if (!createSubVariantId) {
+      alert('Please select a product variant');
+      return;
+    }
+    const fullSlot = `${createSubDay} ${createSubTimeSlot}`;
+    try {
+      const res = await authFetch('/api/standing-orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productVariantId: createSubVariantId,
+          quantity: Number(createSubQuantity) || 1,
+          pickupSlot: fullSlot
+        })
+      });
+      if (res.ok) {
+        setShowCreateSubModal(false);
+        setCreateSubVariantId('');
+        setCreateSubQuantity(1);
+        fetchStandingOrders();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Failed to create subscription');
+      }
+    } catch (err) {
+      alert('Failed to connect to backend server');
+    }
+  };
+
+  const handleOpenRescheduleModal = (so) => {
+    setEditingRescheduleSub(so);
+    const parts = (so.pickupSlot || '').split(' ');
+    const day = parts[0] && ['Tuesday', 'Thursday', 'Saturday'].includes(parts[0]) ? parts[0] : 'Tuesday';
+    const time = parts.slice(1).join(' ') || '09:00 - 10:30';
+    setRescheduleDay(day);
+    setRescheduleTimeSlot(time);
+  };
+
+  const handleConfirmReschedule = async (e) => {
+    e.preventDefault();
+    if (!editingRescheduleSub) return;
+    const fullSlot = `${rescheduleDay} ${rescheduleTimeSlot}`;
+    try {
+      const res = await authFetch(`/api/standing-orders/${editingRescheduleSub.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pickupSlot: fullSlot })
+      });
+      if (res.ok) {
+        setEditingRescheduleSub(null);
+        fetchStandingOrders();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Failed to reschedule subscription');
+      }
+    } catch (err) {
+      alert('Failed to connect to backend server');
+    }
+  };
 
   const fetchMenu = async () => {
     try {
@@ -1203,6 +1290,13 @@ export default function CustomerDashboard() {
                       {t('activeSubscriptionsCustomerDesc', { defaultValue: 'Your active repeating weekly orders. Our bakers automatically prepare these bakes every cycle!' })}
                     </p>
                   </div>
+                  <button
+                    onClick={() => setShowCreateSubModal(true)}
+                    className="flex items-center gap-1.5 px-3 py-2 bg-bakery-500 hover:bg-bakery-600 text-white text-xs font-bold rounded-xl shadow transition"
+                  >
+                    <Plus size={14} />
+                    {t('subscribeProduct', { defaultValue: '+ Subscribe to Item' })}
+                  </button>
                 </div>
 
                 {standingOrders.length === 0 ? (
@@ -1213,87 +1307,415 @@ export default function CustomerDashboard() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {standingOrders.map((so) => (
-                      <div 
-                        key={so.id} 
-                        className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/40 hover:shadow-lg transition flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                              so.active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
-                            }`}>
-                              {so.active ? t('active', { defaultValue: 'Active Subscription' }) : t('paused', { defaultValue: 'Paused' })}
-                            </span>
-                            <span className="font-mono text-xs font-bold text-bakery-600">
-                              ${((so.productVariant?.price || 0) * so.quantity).toFixed(2)} / wk
-                            </span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {standingOrders.map((so) => {
+                      const parts = (so.pickupSlot || '').split(' ');
+                      const currentDay = parts[0] || 'Tuesday';
+                      const currentTimeSlot = parts.slice(1).join(' ') || '09:00 - 10:30';
+
+                      return (
+                        <div 
+                          key={so.id} 
+                          className="glass-card rounded-3xl p-5 border border-slate-200 dark:border-slate-800/60 shadow-md hover:shadow-xl transition-all flex flex-col justify-between relative overflow-hidden"
+                        >
+                          <div>
+                            {/* Badges Header */}
+                            <div className="flex items-center justify-between gap-2 mb-3">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-extrabold uppercase ${
+                                  so.active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
+                                }`}>
+                                  {so.active ? t('active', { defaultValue: 'Active' }) : t('paused', { defaultValue: 'Paused' })}
+                                </span>
+                                {so.nextOrderSkipped && (
+                                  <span className="text-[10px] px-2.5 py-0.5 rounded-full font-extrabold uppercase bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                                    {t('skippedNextWeek', { defaultValue: 'Skipped Next Order' })}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-mono text-sm font-black text-bakery-600 dark:text-bakery-400">
+                                ${((so.productVariant?.price || 0) * so.quantity).toFixed(2)} / wk
+                              </span>
+                            </div>
+
+                            {/* Product Info */}
+                            <h3 className="font-extrabold text-lg text-slate-800 dark:text-slate-100">
+                              {so.productVariant?.product?.name}
+                            </h3>
+                            <p className="text-xs text-slate-500 font-medium">
+                              {t('sizeLabel', { defaultValue: 'Size' })}: <strong className="text-slate-700 dark:text-slate-300">{so.productVariant?.size}</strong>
+                            </p>
+
+                            {/* Repeating Schedule Badge Box */}
+                            <div className="mt-4 p-3 rounded-2xl bg-amber-50/60 dark:bg-slate-950 border border-amber-200/60 dark:border-slate-800 space-y-1.5 text-xs">
+                              <div className="flex justify-between items-center text-slate-700 dark:text-slate-300 font-bold">
+                                <span className="flex items-center gap-1.5 text-amber-800 dark:text-amber-400">
+                                  <span>🔁</span>
+                                  <span>{t('every', { defaultValue: 'Every' })} {t(currentDay.toLowerCase(), { defaultValue: currentDay })}</span>
+                                </span>
+                                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{currentTimeSlot}</span>
+                              </div>
+                              <div className="flex justify-between items-center text-[11px] text-slate-500 border-t border-amber-200/40 dark:border-slate-800 pt-1.5">
+                                <span>{t('quantityLabel', { defaultValue: 'Quantity' })}:</span>
+                                <span className="font-black text-slate-800 dark:text-slate-200 font-mono">{so.quantity}x</span>
+                              </div>
+                            </div>
                           </div>
 
-                          <h3 className="font-bold text-base text-slate-800 dark:text-slate-100 mt-3">
-                            {so.productVariant?.product?.name}
-                          </h3>
-                          <p className="text-xs text-slate-500 mt-1">
-                            {t('sizeLabel', { defaultValue: 'Size' })}: {so.productVariant?.size}
-                          </p>
+                          {/* Action Buttons */}
+                          <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-end gap-2 text-xs font-bold">
+                            {/* Reschedule Button */}
+                            <button
+                              onClick={() => handleOpenRescheduleModal(so)}
+                              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition flex items-center gap-1 shadow-sm"
+                            >
+                              <RotateCw size={12} />
+                              <span>{t('rescheduleSlot', { defaultValue: 'Reschedule' })}</span>
+                            </button>
 
-                          <div className="mt-4 space-y-1.5 text-xs text-slate-500 border-t pt-3">
-                            <div className="flex justify-between">
-                              <span>{t('qty', { defaultValue: 'Quantity' })}:</span>
-                              <span className="font-bold text-slate-700 dark:text-slate-300">{so.quantity}x</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>{t('collectionSlot', { defaultValue: 'Scheduled Slot' })}:</span>
-                              <span className="font-bold text-slate-700 dark:text-slate-300">{formatSlotLabel(so.pickupSlot)}</span>
-                            </div>
+                            {/* Pause / Activate Toggle */}
+                            <button
+                              onClick={async () => {
+                                try {
+                                  const res = await authFetch(`/api/standing-orders/${so.id}`, {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ active: !so.active })
+                                  });
+                                  if (res.ok) fetchStandingOrders();
+                                } catch (err) {}
+                              }}
+                              className={`px-3 py-1.5 rounded-xl border transition ${
+                                so.active 
+                                  ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300' 
+                                  : 'bg-emerald-500 hover:bg-emerald-600 border-emerald-500 text-white shadow'
+                              }`}
+                            >
+                              {so.active ? t('pauseButton', { defaultValue: 'Pause' }) : t('activateButton', { defaultValue: 'Activate' })}
+                            </button>
+
+                            {/* Skip / Unskip Toggle */}
+                            <button
+                              onClick={async () => {
+                                try {
+                                  const res = await authFetch(`/api/standing-orders/${so.id}`, {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ nextOrderSkipped: !so.nextOrderSkipped })
+                                  });
+                                  if (res.ok) fetchStandingOrders();
+                                } catch (err) {}
+                              }}
+                              className={`px-3 py-1.5 rounded-xl border transition ${
+                                so.nextOrderSkipped
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-200 border-emerald-300'
+                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 hover:bg-amber-200 border-amber-300'
+                              }`}
+                            >
+                              {so.nextOrderSkipped ? t('unskipNextOrder', { defaultValue: 'Unskip Next' }) : t('skipNextOrder', { defaultValue: 'Skip Next' })}
+                            </button>
+
+                            {/* Cancel Subscription */}
+                            <button
+                              onClick={async () => {
+                                if (!confirm(t('cancelSubscriptionConfirm', { defaultValue: 'Are you sure you want to cancel this weekly subscription?' }))) return;
+                                try {
+                                  const res = await authFetch(`/api/standing-orders/${so.id}`, { method: 'DELETE' });
+                                  if (res.ok) fetchStandingOrders();
+                                } catch (err) {}
+                              }}
+                              className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition"
+                              title="Cancel Subscription"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
                         </div>
-
-                        <div className="mt-5 pt-3 border-t flex justify-end gap-2 text-xs font-bold">
-                          <button
-                            onClick={async () => {
-                              try {
-                                const res = await authFetch(`/api/standing-orders/${so.id}`, {
-                                      method: 'PUT',
-                                      headers: { 'Content-Type': 'application/json' },
-                                      body: JSON.stringify({ active: !so.active })
-                                });
-                                if (res.ok) {
-                                  fetchStandingOrders();
-                                }
-                              } catch (err) {}
-                            }}
-                            className={`px-3 py-1.5 rounded-lg border transition ${
-                              so.active 
-                                ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300' 
-                                : 'bg-emerald-500 hover:bg-emerald-600 border-emerald-500 text-white shadow'
-                            }`}
-                          >
-                            {so.active ? t('pauseButton', { defaultValue: 'Pause' }) : t('activateButton', { defaultValue: 'Activate' })}
-                          </button>
-                          <button
-                            onClick={async () => {
-                              if (!confirm(t('cancelSubscriptionConfirm', { defaultValue: 'Are you sure you want to cancel this weekly subscription?' }))) return;
-                              try {
-                                const res = await authFetch(`/api/standing-orders/${so.id}`, {
-                                  method: 'DELETE'
-                                });
-                                if (res.ok) {
-                                  fetchStandingOrders();
-                                }
-                              } catch (err) {}
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/20 dark:hover:bg-red-900/40 dark:text-red-400 transition"
-                          >
-                            {t('cancel', { defaultValue: 'Cancel' })}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
+
+              {/* Modal for Client to Subscribe */}
+              {showCreateSubModal && (() => {
+                const selectedVariant = products
+                  .flatMap(p => p.variants || [])
+                  .find(v => v.id === createSubVariantId);
+                const weeklyTotal = selectedVariant 
+                  ? (selectedVariant.price * (Number(createSubQuantity) || 1)).toFixed(2)
+                  : '0.00';
+
+                return createPortal(
+                  <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-rise space-y-5 my-auto">
+                      {/* Modal Header */}
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center gap-2.5">
+                          <span className="p-2.5 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-2xl text-xl">🍞</span>
+                          <div>
+                            <h3 className="text-base font-extrabold text-slate-800 dark:text-white">
+                              {t('subscribeProduct', { defaultValue: 'Subscribe to Weekly Fresh Loaves' })}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Lock in your favorite sourdough for a recurring weekly bake cycle.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowCreateSubModal(false)}
+                          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold p-1"
+                        >
+                          &times;
+                        </button>
+                      </div>
+
+                      <form onSubmit={handleCreateSubscription} className="space-y-4">
+                        {/* Select Product & Size */}
+                        <div>
+                          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                            1. {t('selectProductVariant', { defaultValue: 'Select Item & Size' })}
+                          </label>
+                          <select
+                            value={createSubVariantId}
+                            onChange={(e) => setCreateSubVariantId(e.target.value)}
+                            className="w-full text-xs p-3 border rounded-2xl dark:bg-slate-950 dark:border-slate-800 bg-white dark:text-slate-100 font-bold focus:ring-2 focus:ring-bakery-500"
+                            required
+                          >
+                            <option value="">-- Choose Bread Item --</option>
+                            {products.map(p => 
+                              p.variants?.map(v => (
+                                <option key={v.id} value={v.id}>
+                                  {p.name} ({v.size}) - ${v.price.toFixed(2)} / loaf
+                                </option>
+                              ))
+                            )}
+                          </select>
+                        </div>
+
+                        {/* Weekly Baking Day Selection (Tuesday, Thursday, Saturday) */}
+                        <div>
+                          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                            2. {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
+                          </label>
+                          <div className="grid grid-cols-3 gap-2">
+                            {[
+                              { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞', badge: 'Mid-week' },
+                              { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖', badge: 'Fresh' },
+                              { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨', badge: 'Weekend' }
+                            ].map((dayObj) => {
+                              const isSelected = createSubDay === dayObj.id;
+                              return (
+                                <button
+                                  key={dayObj.id}
+                                  type="button"
+                                  onClick={() => setCreateSubDay(dayObj.id)}
+                                  className={`p-3 rounded-2xl border transition-all text-left flex flex-col justify-between relative ${
+                                    isSelected
+                                      ? 'border-bakery-500 bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-white ring-2 ring-bakery-500/20 shadow'
+                                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                                  }`}
+                                >
+                                  <div className="flex justify-between items-center mb-1">
+                                    <span className="text-lg">{dayObj.icon}</span>
+                                    {isSelected && (
+                                      <span className="w-4 h-4 bg-bakery-500 text-white rounded-full flex items-center justify-center text-[10px]">✓</span>
+                                    )}
+                                  </div>
+                                  <span className="font-extrabold text-xs block">{t(dayObj.labelKey, { defaultValue: dayObj.defaultLabel })}</span>
+                                  <span className="text-[9px] text-slate-400 font-semibold">{dayObj.badge}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Time Slot Window */}
+                        <div>
+                          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                            3. {t('timeSlotWindow', { defaultValue: 'Pickup Time Window' })}
+                          </label>
+                          <div className="grid grid-cols-3 gap-2">
+                            {['09:00 - 10:30', '10:30 - 12:00', '16:00 - 18:00'].map((slot) => {
+                              const isSelected = createSubTimeSlot === slot;
+                              return (
+                                <button
+                                  key={slot}
+                                  type="button"
+                                  onClick={() => setCreateSubTimeSlot(slot)}
+                                  className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center ${
+                                    isSelected
+                                      ? 'bg-bakery-500 text-white border-bakery-500 shadow'
+                                      : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  {slot}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Quantity Counter */}
+                        <div>
+                          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                            4. {t('qty', { defaultValue: 'Quantity' })}
+                          </label>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setCreateSubQuantity(Math.max(1, createSubQuantity - 1))}
+                              className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-black text-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                            >
+                              -
+                            </button>
+                            <span className="font-mono font-black text-base text-slate-800 dark:text-slate-100 min-w-[30px] text-center">
+                              {createSubQuantity}x
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setCreateSubQuantity(createSubQuantity + 1)}
+                              className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-black text-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Summary Card */}
+                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                          <div className="flex justify-between items-center text-xs font-bold text-slate-700 dark:text-slate-300">
+                            <span>{t('weeklySummary', { defaultValue: 'Weekly Summary' })}:</span>
+                            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-black">${weeklyTotal} / wk</span>
+                          </div>
+                          <p className="text-[11px] text-slate-500">
+                            🔁 Bakes every <strong className="text-slate-700 dark:text-slate-200">{t(createSubDay.toLowerCase(), { defaultValue: createSubDay })}</strong> at <strong className="text-slate-700 dark:text-slate-200">{createSubTimeSlot}</strong>
+                          </p>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => setShowCreateSubModal(false)}
+                            className="px-4 py-2.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            {t('cancel', { defaultValue: 'Cancel' })}
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-5 py-2.5 text-xs font-bold rounded-xl bg-bakery-500 hover:bg-bakery-600 text-white shadow-lg shadow-bakery-500/20 transition"
+                          >
+                            {t('subscribeProduct', { defaultValue: 'Confirm Subscription' })}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>,
+                  document.body
+                );
+              })()}
+
+              {/* Reschedule Modal for Customer */}
+              {editingRescheduleSub && createPortal(
+                <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
+                  <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-rise space-y-4 my-auto">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                      <div>
+                        <h3 className="text-base font-extrabold text-slate-800 dark:text-white">
+                          {t('rescheduleModalTitle', { defaultValue: 'Reschedule Subscription' })}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {editingRescheduleSub.productVariant?.product?.name} ({editingRescheduleSub.productVariant?.size})
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRescheduleSub(null)}
+                        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold"
+                      >
+                        &times;
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleConfirmReschedule} className="space-y-4">
+                      {/* Day Selection */}
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                          1. {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞' },
+                            { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖' },
+                            { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨' }
+                          ].map((dayObj) => {
+                            const isSelected = rescheduleDay === dayObj.id;
+                            return (
+                              <button
+                                key={dayObj.id}
+                                type="button"
+                                onClick={() => setRescheduleDay(dayObj.id)}
+                                className={`p-2.5 rounded-2xl border transition text-center ${
+                                  isSelected
+                                    ? 'border-bakery-500 bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-white font-extrabold shadow'
+                                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400'
+                                }`}
+                              >
+                                <span className="text-base block mb-0.5">{dayObj.icon}</span>
+                                <span className="text-xs">{t(dayObj.labelKey, { defaultValue: dayObj.defaultLabel })}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Time Slot Selection */}
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                          2. {t('timeSlotWindow', { defaultValue: 'Pickup Time Window' })}
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {['09:00 - 10:30', '10:30 - 12:00', '16:00 - 18:00'].map((slot) => {
+                            const isSelected = rescheduleTimeSlot === slot;
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                onClick={() => setRescheduleTimeSlot(slot)}
+                                className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center ${
+                                  isSelected
+                                    ? 'bg-bakery-500 text-white border-bakery-500 shadow'
+                                    : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
+                                }`}
+                              >
+                                {slot}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => setEditingRescheduleSub(null)}
+                          className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                          {t('cancel', { defaultValue: 'Cancel' })}
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 text-xs font-bold rounded-xl bg-bakery-500 hover:bg-bakery-600 text-white shadow-lg"
+                        >
+                          {t('confirmReschedule', { defaultValue: 'Confirm Reschedule' })}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>,
+                document.body
+              )}
             </div>
           </div>
         )}
@@ -1305,7 +1727,7 @@ export default function CustomerDashboard() {
           {/* Backdrop Blur Overlay when cart is expanded */}
           {isCartExpanded && (
             <div 
-              className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 animate-fade-in pointer-events-auto"
+              className="lg:hidden fixed inset-0 bg-black/60 z-50 animate-fade-in pointer-events-auto"
               onClick={() => setIsCartExpanded(false)}
             />
           )}

@@ -89,8 +89,237 @@ export default function SettingsTab({
   isProMode,
   toggleProMode
 }) {
+  const [bakeryName, setBakeryName] = React.useState(() => localStorage.getItem('bakeryName') || 'Sourdough Rovinj');
+  const [bakeryTagline, setBakeryTagline] = React.useState(() => localStorage.getItem('bakeryTagline') || 'Artisanal Sourdough & Microbakery');
+  const [cottageFoodEnabled, setCottageFoodEnabled] = React.useState(() => localStorage.getItem('cottageFoodEnabled') === 'true');
+  const [cottageLicenseId, setCottageLicenseId] = React.useState(() => localStorage.getItem('cottageLicenseId') || 'CFO-12345-HR');
+  const [dualUnitsEnabled, setDualUnitsEnabled] = React.useState(() => localStorage.getItem('dualUnitsEnabled') === 'true');
+  const [staggeredPickupsEnabled, setStaggeredPickupsEnabled] = React.useState(() => localStorage.getItem('staggeredPickupsEnabled') === 'true');
+
+  const saveBakeryIdentity = (name, tagline) => {
+    setBakeryName(name);
+    setBakeryTagline(tagline);
+    localStorage.setItem('bakeryName', name);
+    localStorage.setItem('bakeryTagline', tagline);
+  };
+
   return (
     <div className="space-y-6 no-print animate-rise">
+      {/* Bakery Identity & Microbakery Operations Card */}
+      <div className="glass-card rounded-3xl p-6 border border-slate-200 dark:border-slate-800/60 shadow-lg max-w-2xl bg-white/40 dark:bg-slate-900/40 backdrop-blur-md space-y-5">
+        <div className="flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-slate-800/60">
+          <span className="text-xl">🏪</span>
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-800 dark:text-white">
+              Bakery Identity & Cottage Food Rules
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Configure your bakery name, Cottage Food Law labeling rules, unit systems, and $0-cost SMS triggers.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1">
+              Bakery Name
+            </label>
+            <input
+              type="text"
+              value={bakeryName}
+              onChange={(e) => saveBakeryIdentity(e.target.value, bakeryTagline)}
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1">
+              Bakery Tagline / Location
+            </label>
+            <input
+              type="text"
+              value={bakeryTagline}
+              onChange={(e) => saveBakeryIdentity(bakeryName, e.target.value)}
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+            />
+          </div>
+        </div>
+
+        {/* Operational Toggles */}
+        <div className="space-y-3 border-t border-slate-200 dark:border-slate-800/60 pt-4">
+          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+            Microbakery Feature Toggles
+          </h4>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Cottage Food Label Toggle */}
+            <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
+              cottageFoodEnabled ? 'bg-amber-500/10 border-amber-500/50' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+            }`}>
+              <div>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                  🏷️ Cottage Food Labels
+                </span>
+                <span className="text-[10px] text-slate-500 block">
+                  Print sticker labels with disclaimers & FDA allergens
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={cottageFoodEnabled}
+                onChange={(e) => {
+                  setCottageFoodEnabled(e.target.checked);
+                  localStorage.setItem('cottageFoodEnabled', String(e.target.checked));
+                }}
+                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500"
+              />
+            </label>
+
+            {/* Dual Imperial/Metric Units */}
+            <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
+              dualUnitsEnabled ? 'bg-amber-500/10 border-amber-500/50' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+            }`}>
+              <div>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                  ⚖️ Dual Units (oz/lb + g/kg)
+                </span>
+                <span className="text-[10px] text-slate-500 block">
+                  Show ounces/pounds for retail + grams for baking formulas
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={dualUnitsEnabled}
+                onChange={(e) => {
+                  setDualUnitsEnabled(e.target.checked);
+                  localStorage.setItem('dualUnitsEnabled', String(e.target.checked));
+                }}
+                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500"
+              />
+            </label>
+
+            {/* Staggered Porch Pickups */}
+            <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
+              staggeredPickupsEnabled ? 'bg-amber-500/10 border-amber-500/50' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+            }`}>
+              <div>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                  🏡 Staggered Porch Pickups
+                </span>
+                <span className="text-[10px] text-slate-500 block">
+                  Enforce 15/30-min pickup slots to prevent porch crowding
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                checked={staggeredPickupsEnabled}
+                onChange={(e) => {
+                  setStaggeredPickupsEnabled(e.target.checked);
+                  localStorage.setItem('staggeredPickupsEnabled', String(e.target.checked));
+                }}
+                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500"
+              />
+            </label>
+
+            {/* Native SMS Trigger Info */}
+            <div className="p-3 rounded-2xl border bg-emerald-500/10 border-emerald-500/30 flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 block">
+                  💬 $0 Native Device SMS
+                </span>
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-400 block">
+                  1-tap instant text messaging directly via your phone
+                </span>
+              </div>
+              <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">FREE</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Staggered Porch Pickups Configuration Box */}
+        {staggeredPickupsEnabled && (
+          <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-2xl space-y-3 animate-fade-in">
+            <div className="flex items-center gap-2">
+              <span className="text-base">🏡</span>
+              <span className="text-xs font-black text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+                Porch Pickup Windows & Capacity Configuration
+              </span>
+            </div>
+            
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                  Start Window
+                </label>
+                <input
+                  type="time"
+                  defaultValue={localStorage.getItem('pickupStartTime') || '09:00'}
+                  onChange={(e) => localStorage.setItem('pickupStartTime', e.target.value)}
+                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                  End Window
+                </label>
+                <input
+                  type="time"
+                  defaultValue={localStorage.getItem('pickupEndTime') || '12:00'}
+                  onChange={(e) => localStorage.setItem('pickupEndTime', e.target.value)}
+                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                  Slot Interval
+                </label>
+                <select
+                  defaultValue={localStorage.getItem('pickupSlotInterval') || '15'}
+                  onChange={(e) => localStorage.setItem('pickupSlotInterval', e.target.value)}
+                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+                >
+                  <option value="15">15 Minutes</option>
+                  <option value="30">30 Minutes</option>
+                  <option value="60">60 Minutes</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                  Max Orders / Slot
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="20"
+                  defaultValue={localStorage.getItem('pickupMaxPerSlot') || '3'}
+                  onChange={(e) => localStorage.setItem('pickupMaxPerSlot', e.target.value)}
+                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold text-center"
+                />
+              </div>
+            </div>
+            <p className="text-[10px] text-amber-800/80 dark:text-amber-400/80 italic">
+              ℹ️ Pickup slots are automatically generated for customers during order checkout based on these intervals (e.g. 09:00 - 09:15, 09:15 - 09:30).
+            </p>
+          </div>
+        )}
+
+        {cottageFoodEnabled && (
+          <div className="p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-2xl space-y-2 animate-fade-in">
+            <span className="text-[10px] font-black text-amber-800 dark:text-amber-400 uppercase tracking-widest block">
+              Cottage Food Operation Registration / License ID
+            </span>
+            <input
+              type="text"
+              value={cottageLicenseId}
+              onChange={(e) => {
+                setCottageLicenseId(e.target.value);
+                localStorage.setItem('cottageLicenseId', e.target.value);
+              }}
+              placeholder="e.g. CFO-12345-HR or Home Bakery Permit #"
+              className="w-full text-xs p-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-950 font-mono font-bold text-slate-800 dark:text-slate-100"
+            />
+          </div>
+        )}
+      </div>
       {/* Interface Mode Card */}
       <div className="glass-card rounded-3xl p-6 border border-slate-200 dark:border-slate-800/60 shadow-lg max-w-2xl bg-white/40 dark:bg-slate-900/40 backdrop-blur-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
@@ -964,33 +1193,30 @@ export default function SettingsTab({
                   <div>
                     <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1 text-center">Seed</label>
                     <input
-                      type="number"
-                      step="any"
-                      min="0.1"
+                      type="text"
+                      inputMode="decimal"
                       value={tempSeedParts}
-                      onChange={(e) => setTempSeedParts(e.target.value)}
+                      onChange={(e) => setTempSeedParts(e.target.value.replace(',', '.'))}
                       className="w-full text-xs p-2.5 border rounded-xl dark:bg-slate-900 bg-white text-center font-bold"
                     />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1 text-center">Flour</label>
                     <input
-                      type="number"
-                      step="any"
-                      min="0.1"
+                      type="text"
+                      inputMode="decimal"
                       value={tempFlourParts}
-                      onChange={(e) => setTempFlourParts(e.target.value)}
+                      onChange={(e) => setTempFlourParts(e.target.value.replace(',', '.'))}
                       className="w-full text-xs p-2.5 border rounded-xl dark:bg-slate-900 bg-white text-center font-bold"
                     />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1 text-center">Water</label>
                     <input
-                      type="number"
-                      step="any"
-                      min="0.1"
+                      type="text"
+                      inputMode="decimal"
                       value={tempWaterParts}
-                      onChange={(e) => setTempWaterParts(e.target.value)}
+                      onChange={(e) => setTempWaterParts(e.target.value.replace(',', '.'))}
                       className="w-full text-xs p-2.5 border rounded-xl dark:bg-slate-900 bg-white text-center font-bold"
                     />
                   </div>

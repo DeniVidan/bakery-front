@@ -152,24 +152,29 @@
 
   /* Support page breaks for thermal stickers */
   .thermal-label-sticker {
+    width: 1.96in !important;
+    height: 1.18in !important;
+    box-sizing: border-box !important;
+    padding: 2mm !important;
+    margin: 0 !important;
     page-break-after: always;
     page-break-inside: avoid;
     break-after: page;
     break-inside: avoid;
     display: flex !important;
     flex-direction: column !important;
-    justify-content: center !important;
-    align-items: center !important;
-    border: 1px dashed #000 !important;
-    margin-bottom: 0 !important;
+    justify-content: space-between !important;
+    border: none !important;
     box-shadow: none !important;
     background: white !important;
     color: black !important;
+    font-size: 7pt !important;
+    line-height: 1.1 !important;
   }
 
-  /* 80mm standard paper width roll size definition */
+  /* Print Master 1.96" x 1.18" (50mm x 30mm) sticker roll size */
   @page {
-    size: 80mm auto;
+    size: 1.96in 1.18in;
     margin: 0;
   }
 }

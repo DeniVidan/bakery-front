@@ -719,7 +719,7 @@ export default function OverviewTab({
               className="appearance-none bg-white/75 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl pl-9 pr-10 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-900 transition focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 shadow-sm cursor-pointer min-w-[200px]"
             >
               <option value="all">
-                🌐 {t('activeQueueOption', { defaultValue: 'Live Queue (Auto-Sync)' })}
+                {t('activeQueueOption', { defaultValue: 'Live Queue (Auto-Sync)' })}
               </option>
               {batches && batches.length > 0 && (
                 <optgroup label={t('pastBatchesGroup', { defaultValue: 'Historical Runs' })} className="text-slate-400 font-normal">
@@ -734,7 +734,7 @@ export default function OverviewTab({
                       const label = `${dateStr} - Run #${b.id.slice(0, 8).toUpperCase()} (${b.status})`;
                       return (
                         <option key={b.id} value={b.id} className="text-slate-800 dark:text-slate-100 font-bold">
-                          📦 {label}
+                          {label}
                         </option>
                       );
                     })
@@ -853,12 +853,71 @@ export default function OverviewTab({
             );
           })()}
 
+      {/* Top Active Production Batch Pipeline Control */}
+      {batches && batches.length > 0 && (() => {
+        const topBatch = (selectedCalculationBatchId !== 'all' 
+          ? batches.find(b => b.id === selectedCalculationBatchId) 
+          : batches.find(b => b.status === 'IN_PRODUCTION' || b.status === 'LOCKED')) || batches[0];
+        
+        if (!topBatch) return null;
+
+        return (
+          <div className="glass-panel rounded-3xl p-5 border border-bakery-500/30 bg-gradient-to-r from-bakery-500/10 via-amber-500/5 to-orange-500/10 shadow-lg no-print">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xl">🔥</span>
+                  <h3 className="font-extrabold text-sm text-slate-800 dark:text-slate-100 uppercase tracking-wide">
+                    Production Batch Run #{topBatch.id.slice(0, 8).toUpperCase()}
+                  </h3>
+                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-bakery-500/20 text-bakery-700 dark:text-bakery-300 font-mono">
+                    📅 {new Date(topBatch.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-500">
+                    ({topBatch.orders?.length || 0} orders)
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Advancing batch stage syncs batch status across all linked orders and ingredients.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5 p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 shadow-inner flex-wrap sm:flex-nowrap">
+                {[
+                  { id: 'DRAFT', label: 'Draft', icon: '📝' },
+                  { id: 'IN_PRODUCTION', label: 'In Production', icon: '🥣' },
+                  { id: 'BAKED', label: 'Baked', icon: '🥯' },
+                  { id: 'COMPLETED', label: 'Completed', icon: '✅' }
+                ].map((stage) => {
+                  const isActive = topBatch.status === stage.id || (stage.id === 'IN_PRODUCTION' && topBatch.status === 'LOCKED');
+                  return (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      onClick={() => handleUpdateBatchStatus && handleUpdateBatchStatus(topBatch.id, stage.id)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? 'bg-gradient-to-r from-bakery-500 to-bakery-600 text-white shadow-md shadow-bakery-500/30 scale-[1.03]'
+                          : 'text-slate-400 hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      <span>{stage.icon}</span>
+                      <span>{stage.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Quick Metrics Widget */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
           <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('totalActiveOrders', { defaultValue: 'Total Active Orders' })}</span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-800 dark:text-slate-100">{calculations ? calculations.summary.totalActiveOrders : 0}</span>
+            <span className="text-2xl font-black text-slate-800 dark:text-slate-100">{calculations ? (calculations.summary?.totalActiveOrders ?? calculations.ordersCount ?? 0) : 0}</span>
             <span className="text-[10px] text-slate-400 font-bold">{t('ordersLabel', { defaultValue: 'orders' })}</span>
           </div>
         </div>
@@ -867,7 +926,7 @@ export default function OverviewTab({
           <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('totalProductsBaking', { defaultValue: 'Total Products Baking' })}</span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-2xl font-black text-slate-800 dark:text-slate-100">
-              {calculations ? calculations.summary.totalProductsCount : 0}
+              {calculations ? (calculations.summary?.totalProductsCount ?? (calculations.productBreakdown?.reduce((acc, p) => acc + (p.quantity || 0), 0) ?? 0)) : 0}
             </span>
             <span className="text-[10px] text-slate-400 font-bold">{t('itemsLabel', { defaultValue: 'items' })}</span>
           </div>
@@ -2350,75 +2409,7 @@ export default function OverviewTab({
                         )}
                       </div>
  
-                      {/* Task 3: One-Tap Batch Status Advancer */}
-                      {(() => {
-                        const nextDetails = getNextStatusDetails(b.status);
-                        return nextDetails ? (
-                          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/10 border border-slate-200/50 dark:border-slate-800/50 shadow-sm space-y-3">
-                            <div className="flex justify-between items-center">
-                              <span className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                                {t('oneTapAdvancerTitle', { defaultValue: 'Quick Workflow Advancer' })}
-                              </span>
-                              <span className="text-[9px] font-extrabold text-slate-400 dark:text-slate-500 uppercase bg-slate-100 dark:bg-slate-900/60 px-2.5 py-0.5 rounded-lg border border-slate-200/50 dark:border-slate-800/50">
-                                {t('currentStage', { defaultValue: 'CURRENT STAGE: ' })}{b.status}
-                              </span>
-                            </div>
-                            <button
-                              onClick={() => handleUpdateBatchStatus(b.id, nextDetails.next)}
-                              className={`w-full py-3 px-4 rounded-xl font-black text-xs tracking-wider uppercase transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 shadow-md ${nextDetails.color}`}
-                            >
-                              {nextDetails.label}
-                            </button>
-                            {!isProMode && (
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400 text-center font-medium italic">
-                                ℹ️ {nextDetails.desc}
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 text-center space-y-1">
-                            <div className="text-xl">🏁</div>
-                            <h4 className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                              {t('batchClosedAndCompletedTitle', { defaultValue: 'Batch Closed & Completed' })}
-                            </h4>
-                            {!isProMode && (
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                                {t('batchClosedAndCompletedDesc', { defaultValue: 'This run is archived. Recipes costed, stock deducted, packing finalized.' })}
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })()}
 
-                      {/* Batch Status Flow */}
-                    <div className="p-4 rounded-2xl bg-white/40 dark:bg-slate-900/20 border border-slate-200/50 dark:border-slate-800/50 shadow-sm space-y-2">
-                      <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                        {t('batchStatusFlow', { defaultValue: 'Batch Status Pipeline' })}
-                      </span>
-                      <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200/50 dark:border-slate-800/50">
-                        {['DRAFT', 'IN_PRODUCTION', 'BAKED', 'COMPLETED'].map((st) => {
-                          const isActive = b.status === st || (st === 'IN_PRODUCTION' && b.status === 'LOCKED');
-                          let activeClass = '';
-                          if (isActive) {
-                            if (st === 'DRAFT') activeClass = 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-sm font-black border border-slate-200/30';
-                            if (st === 'IN_PRODUCTION') activeClass = 'bg-amber-500 text-white shadow-sm font-black';
-                            if (st === 'BAKED') activeClass = 'bg-sky-500 text-white shadow-sm font-black';
-                            if (st === 'COMPLETED') activeClass = 'bg-emerald-500 text-white shadow-sm font-black';
-                          } else {
-                            activeClass = 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800/40 font-semibold';
-                          }
-                          return (
-                            <button
-                              key={st}
-                              onClick={() => handleUpdateBatchStatus(b.id, st)}
-                              className={`py-1.5 px-2 rounded-lg text-[10px] tracking-wide uppercase transition duration-150 active:scale-95 text-center ${activeClass}`}
-                            >
-                              {st.replace('_', ' ')}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
 
                     {/* Batch Linked Orders Table */}
                     <div className="glass-panel rounded-2xl border border-slate-200/50 dark:border-slate-800/50 overflow-hidden shadow-sm">

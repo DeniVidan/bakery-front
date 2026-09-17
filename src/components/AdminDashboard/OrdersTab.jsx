@@ -122,6 +122,46 @@ export default function OrdersTab({
     });
   };
 
+  // Local payment helper functions
+  const handleToggleOrderPayment = async (orderId, currentPaidState) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/orders/${orderId}/payment`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ isPaid: !currentPaidState })
+      });
+      if (res.ok && typeof window !== 'undefined') {
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error('Error toggling order payment:', err);
+    }
+  };
+
+  const handleBulkPayment = async (isPaid) => {
+    if (!selectedOrdersForBatch || selectedOrdersForBatch.length === 0) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/orders/bulk-payment', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ orderIds: selectedOrdersForBatch, isPaid })
+      });
+      if (res.ok && typeof window !== 'undefined') {
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error('Error bulk payment:', err);
+    }
+  };
+
   // Calculate live statistics
   const pendingCount = orders.filter(o => o.status === 'PENDING').length;
   const confirmedCount = orders.filter(o => o.status === 'CONFIRMED').length;
@@ -129,6 +169,10 @@ export default function OrdersTab({
   const bakedCount = orders.filter(o => o.status === 'BAKED').length;
   const completedCount = orders.filter(o => o.status === 'COMPLETED').length;
   const totalCount = orders.length;
+
+  const totalRevenue = orders.reduce((sum, o) => sum + getOrderTotal(o), 0);
+  const totalPaidRevenue = orders.filter(o => o.isPaid).reduce((sum, o) => sum + getOrderTotal(o), 0);
+  const totalUnpaidRevenue = orders.filter(o => !o.isPaid).reduce((sum, o) => sum + getOrderTotal(o), 0);
 
   // Filter orders based on status tab and search query
   const filteredOrders = orders.filter((o) => {
@@ -242,7 +286,7 @@ export default function OrdersTab({
       <div className="glass-panel rounded-3xl p-4 border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
         
         {/* Horizontal Pipeline Segmented Slider */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-950/60 rounded-2xl overflow-x-auto w-full md:w-auto scrollbar-none">
+        <div className="flex items-center flex-wrap gap-1 p-1 bg-slate-100 dark:bg-slate-950/60 rounded-2xl w-full md:w-auto">
           {[
             { id: 'ALL', label: t('all', { defaultValue: 'All' }), count: totalCount },
             { id: 'PENDING', label: t('statusPending', { defaultValue: 'Pending' }), count: pendingCount },
@@ -279,6 +323,13 @@ export default function OrdersTab({
         {/* Search, Add order & View Switcher Column */}
         <div className="flex items-center justify-end gap-3 flex-wrap sm:flex-nowrap shrink-0">
           
+          {/* Revenue & Payment Summary Badge */}
+          <div className="hidden lg:flex items-center gap-2 text-[10px] font-black px-3 py-1.5 bg-slate-100 dark:bg-slate-950/80 rounded-xl border border-slate-200/50 dark:border-slate-800/50 font-mono">
+            <span className="text-emerald-600 dark:text-emerald-400">💵 €{totalPaidRevenue.toFixed(2)} Paid</span>
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-rose-600 dark:text-rose-400">⏳ €{totalUnpaidRevenue.toFixed(2)} Unpaid</span>
+          </div>
+
           {/* Dynamic Search Box */}
           <div className="relative w-full sm:w-56">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-450" />
@@ -431,7 +482,14 @@ export default function OrdersTab({
             )}
           </div>
 
-          <div className="flex gap-2 items-center shrink-0 w-full md:w-auto justify-end z-10">
+          <div className="flex gap-2 items-center shrink-0 w-full md:w-auto justify-end z-10 flex-wrap">
+            <button
+              type="button"
+              onClick={() => handleBulkPayment(true)}
+              className="py-3 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[11px] transition shadow-md hover:scale-[1.02] active:scale-95"
+            >
+              💵 Mark Selected as Paid
+            </button>
             <button
               onClick={() => setSelectedOrdersForBatch([])}
               className="py-3 px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-bold text-[11px] text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 transition-all active:scale-95"
@@ -527,6 +585,21 @@ export default function OrdersTab({
                             <span className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded-lg font-black font-mono shadow-sm">
                               €{getOrderTotal(o).toFixed(2)}
                             </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleOrderPayment(o.id, o.isPaid);
+                              }}
+                              className={`px-1.5 py-0.5 rounded-lg text-[9px] font-black tracking-wider transition border shadow-sm ${
+                                o.isPaid
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-200'
+                                  : 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 hover:bg-rose-200'
+                              }`}
+                              title={o.isPaid ? "Payment received. Click to toggle unpaid." : "Unpaid cash on pickup. Click to mark paid."}
+                            >
+                              {o.isPaid ? '💵 Paid' : '⏳ Unpaid'}
+                            </button>
                             <button
                               onClick={() => toggleRowExpansion(o.id)}
                               className="p-1 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
@@ -682,7 +755,27 @@ export default function OrdersTab({
                               </span>
                             )}
                             
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                onClick={() => {
+                                  setEditingOrder(o);
+                                  setEditItemsList(o.items.map(item => ({
+                                    id: item.id,
+                                    productVariantId: item.productVariantId,
+                                    productVariant: item.productVariant,
+                                    quantity: item.quantity,
+                                    priceOverride: item.priceOverride !== null && item.priceOverride !== undefined ? item.priceOverride : '',
+                                    couponApplied: item.couponApplied || 0
+                                  })));
+                                  setEditError('');
+                                }}
+                                className="px-2.5 py-1 text-amber-700 dark:text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500 rounded-xl border border-amber-200/50 dark:border-amber-900/40 transition-all duration-150 shadow-sm flex items-center gap-1 text-[11px] font-extrabold cursor-pointer"
+                                title={t('editOrderItems', { defaultValue: 'Edit order items & prices' })}
+                              >
+                                <Edit3 size={13} />
+                                <span>Edit</span>
+                              </button>
+
                               {o.batchId ? (
                                 <button
                                   onClick={() => handleUnbatchOrder(o.id)}
@@ -832,6 +925,21 @@ export default function OrdersTab({
                       <span className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded-lg font-black font-mono shadow-sm">
                         €{getOrderTotal(o).toFixed(2)}
                       </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleOrderPayment(o.id, o.isPaid);
+                        }}
+                        className={`px-1.5 py-0.5 rounded-lg text-[9px] font-black tracking-wider transition border shadow-sm ${
+                          o.isPaid
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-200'
+                            : 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 hover:bg-rose-200'
+                        }`}
+                        title={o.isPaid ? "Payment received. Click to toggle unpaid." : "Unpaid cash on pickup. Click to mark paid."}
+                      >
+                        {o.isPaid ? '💵 Paid' : '⏳ Unpaid'}
+                      </button>
                       {o.pickupSlot && (
                         <span className="text-[8px] uppercase tracking-wider font-extrabold bg-amber-500/10 text-amber-700 dark:text-amber-400 py-0.5 px-2 rounded-md border border-amber-500/20">
                           🕒 {formatSlotLabel(o.pickupSlot).split(' - ')[0] || formatSlotLabel(o.pickupSlot)}
@@ -1035,7 +1143,7 @@ export default function OrdersTab({
 
       {/* SECTION 5: EDIT ITEMS & PRICES MODAL OVERLAY */}
       {editingOrder && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl animate-scale-in">
             {/* Modal Header */}
             <div className="bg-slate-900 dark:bg-slate-950 p-6 text-white flex items-center justify-between">

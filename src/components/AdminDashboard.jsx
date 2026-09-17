@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import OverviewTab from './AdminDashboard/OverviewTab';
 import SettingsTab from './AdminDashboard/SettingsTab';
 import OrdersTab from './AdminDashboard/OrdersTab';
@@ -360,6 +361,20 @@ export default function AdminDashboard() {
   
   // Forms & Modal states
   const [showProductModal, setShowProductModal] = useState(false);
+  const [showAssignSubModal, setShowAssignSubModal] = useState(false);
+  const [assignUserId, setAssignUserId] = useState('');
+  const [assignVariantId, setAssignVariantId] = useState('');
+  const [assignQuantity, setAssignQuantity] = useState(1);
+  const [assignDay, setAssignDay] = useState('Tuesday');
+  const [assignTimeSlot, setAssignTimeSlot] = useState('09:00 - 10:30');
+  const [assignSelectedItems, setAssignSelectedItems] = useState([]); // [{ productVariantId: string, quantity: number }]
+  const [showQuickAddCustomer, setShowQuickAddCustomer] = useState(false);
+  const [quickCustomerName, setQuickCustomerName] = useState('');
+  const [quickCustomerPhone, setQuickCustomerPhone] = useState('');
+
+  const [editingRescheduleSub, setEditingRescheduleSub] = useState(null);
+  const [rescheduleDay, setRescheduleDay] = useState('Tuesday');
+  const [rescheduleTimeSlot, setRescheduleTimeSlot] = useState('09:00 - 10:30');
   
   // Internal guest order states
   const [showInternalOrderModal, setShowInternalOrderModal] = useState(false);
@@ -634,7 +649,7 @@ export default function AdminDashboard() {
     switch (templateName) {
       case 'confirmed':
         return t('whatsappConfirmedMessage', {
-          defaultValue: `Hi {name}! 🍞 Your order #{id} at La Petite Farine has been confirmed. We're preparing your fresh artisanal bakes ({items}) for your selected slot: {slot}! See you soon!`,
+          defaultValue: `Hi {name}! 🍞 Your order #{id} at Sourdough Rovinj has been confirmed. We're preparing your fresh artisanal bakes ({items}) for your selected slot: {slot}! See you soon!`,
           name,
           id,
           items: itemsStr,
@@ -642,7 +657,7 @@ export default function AdminDashboard() {
         });
       case 'baking':
         return t('whatsappBakingMessage', {
-          defaultValue: `Hi {name}! 🔥 Just to let you know, your bread is in the oven right now at La Petite Farine! The bakery smells amazing, and your bakes ({items}) will be ready for pickup during your slot: {slot}.`,
+          defaultValue: `Hi {name}! 🔥 Just to let you know, your bread is in the oven right now at Sourdough Rovinj! The bakery smells amazing, and your bakes ({items}) will be ready for pickup during your slot: {slot}.`,
           name,
           id,
           items: itemsStr,
@@ -650,7 +665,7 @@ export default function AdminDashboard() {
         });
       case 'ready':
         return t('whatsappReadyMessage', {
-          defaultValue: `Hi {name}! 🎉 Exciting news - your fresh bakes ({items}) are ready! 🥖 Warm, crusty, and waiting for you to pick them up during your slot: {slot}. See you at La Petite Farine!`,
+          defaultValue: `Hi {name}! 🎉 Exciting news - your fresh bakes ({items}) are ready! 🥖 Warm, crusty, and waiting for you to pick them up during your slot: {slot}. See you at Sourdough Rovinj!`,
           name,
           id,
           items: itemsStr,
@@ -704,7 +719,7 @@ export default function AdminDashboard() {
     switch (templateName) {
       case 'confirmed':
         return t('whatsappGroupedConfirmedMessage', {
-          defaultValue: `Hi {name}! 🍞 Your order at La Petite Farine for {date} is confirmed! We are preparing your fresh artisanal bakes ({items}) for slot: {slot}! See you soon!`,
+          defaultValue: `Hi {name}! 🍞 Your order at Sourdough Rovinj for {date} is confirmed! We are preparing your fresh artisanal bakes ({items}) for slot: {slot}! See you soon!`,
           name,
           date: dateStr,
           items: itemsStr,
@@ -712,14 +727,14 @@ export default function AdminDashboard() {
         });
       case 'baking':
         return t('whatsappGroupedBakingMessage', {
-          defaultValue: `Hi {name}! 🔥 Just to let you know, we are in the process of mixing & baking your fresh artisanal bakes ({items}) today! Everything is smelling amazing at La Petite Farine, and they will be ready for pickup during slot: {slot}.`,
+          defaultValue: `Hi {name}! 🔥 Just to let you know, we are in the process of mixing & baking your fresh artisanal bakes ({items}) today! Everything is smelling amazing at Sourdough Rovinj, and they will be ready for pickup during slot: {slot}.`,
           name,
           items: itemsStr,
           slot: slots || dateStr
         });
       case 'ready':
         return t('whatsappGroupedReadyMessage', {
-          defaultValue: `Hi {name}! 🎉 Exciting news - your fresh bakes ({items}) are completed and ready for pickup! 🥖 Warm, crusty, and waiting for you during your slot: {slot}. See you at La Petite Farine!`,
+          defaultValue: `Hi {name}! 🎉 Exciting news - your fresh bakes ({items}) are completed and ready for pickup! 🥖 Warm, crusty, and waiting for you during your slot: {slot}. See you at Sourdough Rovinj!`,
           name,
           items: itemsStr,
           slot: slots || dateStr
@@ -2928,6 +2943,109 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleQuickAddCustomerSubmit = async (e) => {
+    e.preventDefault();
+    if (!quickCustomerName.trim()) return;
+    try {
+      const res = await authFetch('/api/users/internal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: quickCustomerName.trim(),
+          phone: quickCustomerPhone.trim() || undefined
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.user) {
+        await fetchUsers();
+        setAssignUserId(data.user.id);
+        setShowQuickAddCustomer(false);
+        setQuickCustomerName('');
+        setQuickCustomerPhone('');
+        setStatusMsg(`Customer "${data.user.name}" created and selected.`);
+      } else {
+        alert(data.error || 'Failed to create customer');
+      }
+    } catch (err) {
+      alert('Failed to connect to backend server');
+    }
+  };
+
+  const handleAssignSubscription = async (e) => {
+    e.preventDefault();
+    if (!assignUserId) {
+      alert('Please select or create a customer.');
+      return;
+    }
+
+    const itemsToSubmit = assignSelectedItems.length > 0
+      ? assignSelectedItems
+      : (assignVariantId ? [{ productVariantId: assignVariantId, quantity: Number(assignQuantity) || 1 }] : []);
+
+    if (itemsToSubmit.length === 0) {
+      alert('Please select at least one bread item.');
+      return;
+    }
+
+    const fullSlot = `${assignDay} ${assignTimeSlot}`;
+    try {
+      const res = await authFetch('/api/standing-orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: assignUserId,
+          pickupSlot: fullSlot,
+          items: itemsToSubmit
+        })
+      });
+      if (res.ok) {
+        setStatusMsg(t('assignSubscriptionSuccess', { defaultValue: 'Subscription assigned successfully!' }));
+        setShowAssignSubModal(false);
+        setAssignUserId('');
+        setAssignVariantId('');
+        setAssignSelectedItems([]);
+        fetchStandingOrders();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Failed to assign subscription');
+      }
+    } catch (err) {
+      alert('Failed to connect to backend server');
+    }
+  };
+
+  const handleOpenRescheduleModal = (so) => {
+    setEditingRescheduleSub(so);
+    const parts = (so.pickupSlot || '').split(' ');
+    const day = parts[0] && ['Tuesday', 'Thursday', 'Saturday'].includes(parts[0]) ? parts[0] : 'Tuesday';
+    const time = parts.slice(1).join(' ') || '09:00 - 10:30';
+    setRescheduleDay(day);
+    setRescheduleTimeSlot(time);
+  };
+
+  const handleConfirmReschedule = async (e) => {
+    e.preventDefault();
+    if (!editingRescheduleSub) return;
+    const fullSlot = `${rescheduleDay} ${rescheduleTimeSlot}`;
+    try {
+      const res = await authFetch(`/api/standing-orders/${editingRescheduleSub.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pickupSlot: fullSlot })
+      });
+      if (res.ok) {
+        setStatusMsg(t('subscriptionRescheduled', { defaultValue: 'Pickup slot rescheduled.' }));
+        setEditingRescheduleSub(null);
+        fetchStandingOrders();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Failed to reschedule subscription');
+      }
+    } catch (err) {
+      alert('Failed to connect to backend server');
+    }
+  };
+
   // Dynamic custom and standard flours aggregation for the recipe builder
   const baseFlours = enabledFlours;
   const existingFloursSet = new Set(baseFlours);
@@ -3028,37 +3146,38 @@ export default function AdminDashboard() {
           </div>
 
           {/* Nav items */}
-          <nav className="p-4 space-y-1.5">
+          <nav className="p-3 space-y-1">
             {[
-              { id: 'overview', label: t('overview'), icon: BarChart4 },
-              { id: 'finances', label: t('finances', { defaultValue: 'Finances & Analytics' }), icon: DollarSign },
-              { id: 'users', label: t('userApprovals'), icon: Users },
-              { id: 'products', label: t('productRecipes'), icon: ChefHat },
-              { id: 'menu', label: t('weeklyMenuPlanner'), icon: Calendar },
-              { id: 'orders', label: t('bakingOrders'), icon: FileText },
-              { id: 'batches', label: t('productionBatches'), icon: Layers },
-              { id: 'subscriptions', label: t('standingSubscriptions'), icon: RotateCw },
-              { id: 'loyalty', label: t('loyaltyTracker', { defaultValue: 'Loyalty Rewards' }), icon: Award },
-              { id: 'dispatch', label: t('dispatchBoard', { defaultValue: 'Dispatch & Packing' }), icon: Package },
-              { id: 'settings', label: t('settings'), icon: Settings },
+              { id: 'overview', label: 'Production & Batches', icon: BarChart4 },
+              { id: 'orders', label: 'Baking Orders & Packing', icon: FileText },
+              { id: 'products', label: 'Catalog & Subscriptions', icon: ChefHat },
+              { id: 'users', label: 'Customers & Loyalty', icon: Users },
+              { id: 'finances', label: 'Finances & Analytics', icon: DollarSign },
+              { id: 'settings', label: 'Bakery Settings', icon: Settings },
             ].map((tab) => {
               const Icon = tab.icon;
+              const isActive = activeTab === tab.id || 
+                (tab.id === 'overview' && ['batches', 'starters', 'capacity'].includes(activeTab)) ||
+                (tab.id === 'orders' && ['dispatch'].includes(activeTab)) ||
+                (tab.id === 'products' && ['menu', 'subscriptions'].includes(activeTab)) ||
+                (tab.id === 'users' && ['loyalty'].includes(activeTab));
+
               return (
                 <button
-                   key={tab.id}
+                  key={tab.id}
                   onClick={() => {
                     setActiveTab(tab.id);
                     setErrorMessage('');
                     setStatusMsg('');
                   }}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-xs font-bold transition ${
-                    activeTab === tab.id
-                      ? 'bg-bakery-500 text-white shadow-md shadow-bakery-500/10'
-                      : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 ${
+                    isActive
+                      ? 'bg-bakery-500 text-white font-extrabold shadow-md shadow-bakery-500/20'
+                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
                   }`}
                 >
                   <Icon size={16} />
-                  {tab.label}
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
@@ -3120,6 +3239,53 @@ export default function AdminDashboard() {
             </div>
           )}
         </div>
+
+        {/* Top Sub-Navigation Bar for active daily workstream */}
+        {(() => {
+          let subTabs = [];
+          if (['overview', 'batches', 'starters', 'capacity'].includes(activeTab)) {
+            subTabs = [
+              { id: 'overview', label: '📊 Production Overview' },
+              { id: 'batches', label: '🥣 Production Batches' },
+            ];
+          } else if (['orders', 'dispatch'].includes(activeTab)) {
+            subTabs = [
+              { id: 'orders', label: '🍞 Baking Orders List' },
+              { id: 'dispatch', label: '📦 Dispatch & Packing' },
+            ];
+          } else if (['products', 'menu', 'subscriptions'].includes(activeTab)) {
+            subTabs = [
+              { id: 'products', label: '🥖 Catalog & Recipes' },
+              { id: 'menu', label: '📅 Weekly Menu' },
+              { id: 'subscriptions', label: '👑 Bread Club Subscriptions' },
+            ];
+          } else if (['users', 'loyalty'].includes(activeTab)) {
+            subTabs = [
+              { id: 'users', label: '👥 Customer Directory' },
+              { id: 'loyalty', label: '⭐ Loyalty Rewards' },
+            ];
+          }
+
+          if (subTabs.length === 0) return null;
+
+          return (
+            <div className="flex items-center gap-2 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3 no-print overflow-x-auto">
+              {subTabs.map(sub => (
+                <button
+                  key={sub.id}
+                  onClick={() => setActiveTab(sub.id)}
+                  className={`px-4 py-2 rounded-2xl text-xs font-black transition-all ${
+                    activeTab === sub.id
+                      ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 shadow-sm'
+                      : 'bg-white/60 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-slate-200/60 dark:border-slate-800'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+          );
+        })()}
 
         {/* 1. OVERVIEW SCREEN */}
         {activeTab === 'overview' && (
@@ -3274,7 +3440,7 @@ export default function AdminDashboard() {
 
             {/* Modal Form for Product and Recipes */}
             {showProductModal && (
-              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
                 <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800">
                   <h3 className="text-md font-bold mb-4 text-slate-800 dark:text-white">
                     {editingProduct ? t('editProductTitle') : t('createArtisanProductTitle')}
@@ -3420,115 +3586,6 @@ export default function AdminDashboard() {
                               </div>
                             </div>
                           </div>
-
-                          {/* Extra Custom Percentage Ingredients */}
-                          <div className="border-t border-slate-200/50 dark:border-slate-800/50 pt-3">
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">🧪 {t('formulaScaledExtras')}</span>
-                              <button
-                                type="button"
-                                onClick={addExtraPercentageRow}
-                                className="text-[10px] text-amber-600 hover:text-amber-700 hover:underline font-bold flex items-center gap-1"
-                              >
-                                <Plus size={10} /> {t('addCustomFormulaExtra')}
-                              </button>
-                            </div>
-
-                            {(!bakersPercentages.extraIngredients || bakersPercentages.extraIngredients.length === 0) ? (
-                              <p className="text-[10px] text-slate-400 italic">{t('noFormulaScaledExtras')}</p>
-                            ) : (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1">
-                                {bakersPercentages.extraIngredients.map((ext, extIdx) => {
-                                  const rowKey = `formula-${extIdx}`;
-                                  const isCustomMode = editingCustomExtraRow === rowKey;
-
-                                  return (
-                                    <div key={extIdx} className="flex items-center gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                                      {isCustomMode ? (
-                                        <div className="flex-1 flex items-center gap-1">
-                                          <input
-                                            type="text"
-                                            placeholder="Enter custom extra name..."
-                                            value={ext.name || ''}
-                                            onChange={(e) => updateExtraPercentageRow(extIdx, 'name', e.target.value)}
-                                            className="text-[11px] p-1.5 border rounded-lg dark:bg-slate-950 dark:border-slate-800 flex-1 font-semibold bg-slate-50 dark:bg-slate-950 focus:ring-1 focus:ring-amber-500"
-                                            autoFocus
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                setEditingCustomExtraRow(null);
-                                                if (!ext.name || ext.name.trim() === '') {
-                                                  updateExtraPercentageRow(extIdx, 'name', 'Chocolate');
-                                                } else {
-                                                  handleRegisterCustomExtra(ext.name);
-                                                }
-                                              }
-                                            }}
-                                          />
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setEditingCustomExtraRow(null);
-                                              if (!ext.name || ext.name.trim() === '') {
-                                                updateExtraPercentageRow(extIdx, 'name', 'Chocolate');
-                                              } else {
-                                                handleRegisterCustomExtra(ext.name);
-                                              }
-                                            }}
-                                            className="p-1 text-emerald-500 hover:text-emerald-600 transition"
-                                            title={t('saveAndSelect', { defaultValue: 'Apply custom extra' })}
-                                          >
-                                            <CheckCircle2 size={14} />
-                                          </button>
-                                        </div>
-                                      ) : (
-                                        <select
-                                          value={ext.name || ''}
-                                          onChange={(e) => {
-                                            const val = e.target.value;
-                                            if (val === '__ADD_CUSTOM__') {
-                                              setEditingCustomExtraRow(rowKey);
-                                              updateExtraPercentageRow(extIdx, 'name', '');
-                                            } else {
-                                              updateExtraPercentageRow(extIdx, 'name', val);
-                                              handleRegisterCustomExtra(val);
-                                            }
-                                          }}
-                                          className="text-[11px] p-1.5 border rounded-lg dark:bg-slate-950 dark:border-slate-800 flex-1 font-semibold text-slate-800 dark:text-slate-100 bg-transparent"
-                                        >
-                                          <option value="" disabled>{t('selectExtra', { defaultValue: 'Select extra...' })}</option>
-                                          {availableExtras.map(name => (
-                                            <option key={name} value={name}>{name}</option>
-                                          ))}
-                                          <option value="__ADD_CUSTOM__" className="text-amber-600 font-bold dark:text-amber-400">
-                                            ✨ {t('addCustomExtraOption', { defaultValue: '＋ Add custom extra...' })}
-                                          </option>
-                                        </select>
-                                      )}
-                                      <div className="flex items-center gap-1 w-24">
-                                        <input
-                                          type="number"
-                                          step="0.1"
-                                          placeholder="%"
-                                          value={ext.percentage}
-                                          onChange={(e) => updateExtraPercentageRow(extIdx, 'percentage', e.target.value)}
-                                          className="w-16 text-[11px] p-1.5 border rounded-lg dark:bg-slate-950 dark:border-slate-800 font-bold text-center"
-                                        />
-                                        <span className="text-slate-400 text-[10px]">%</span>
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => removeExtraPercentageRow(extIdx)}
-                                        className="p-1 text-slate-400 hover:text-red-500 transition ml-auto"
-                                      >
-                                        <Trash2 size={12} />
-                                      </button>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
                         </div>
                       )}
                     </div>
@@ -3584,6 +3641,7 @@ export default function AdminDashboard() {
                             <label className="text-[9px] text-slate-400 font-bold block mb-1">{t('flourLabel')}</label>
                             <input
                               type="number"
+                              step="any"
                               value={variant.recipe.flour}
                               onChange={(e) => {
                                 const rawVal = e.target.value;
@@ -3592,12 +3650,12 @@ export default function AdminDashboard() {
                                 if (rawVal !== '') {
                                   const flourVal = parseFloat(rawVal);
                                   if (!isNaN(flourVal) && bakersPercentages.enabled) {
-                                    list[idx].recipe.water = Math.round(flourVal * (bakersPercentages.hydration / 100));
-                                    list[idx].recipe.starter = Math.round(flourVal * (bakersPercentages.starter / 100));
-                                    list[idx].recipe.salt = Math.round(flourVal * (bakersPercentages.salt / 100));
+                                    list[idx].recipe.water = Math.round(flourVal * (bakersPercentages.hydration / 100) * 10) / 10;
+                                    list[idx].recipe.starter = Math.round(flourVal * (bakersPercentages.starter / 100) * 10) / 10;
+                                    list[idx].recipe.salt = Math.round(flourVal * (bakersPercentages.salt / 100) * 10) / 10;
                                     list[idx].recipe.extraIngredients = (bakersPercentages.extraIngredients || []).map(ext => ({
                                       name: ext.name,
-                                      grams: Math.round(flourVal * (parseFloat(ext.percentage) || 0) / 100)
+                                      grams: Math.round(flourVal * (parseFloat(ext.percentage) || 0) / 100 * 10) / 10
                                     }));
                                   }
                                 }
@@ -3611,6 +3669,7 @@ export default function AdminDashboard() {
                             <label className="text-[9px] text-slate-400 font-bold block mb-1">{t('waterLabel')}</label>
                             <input
                               type="number"
+                              step="any"
                               value={variant.recipe.water}
                               readOnly={bakersPercentages.enabled}
                               onChange={(e) => {
@@ -3627,6 +3686,7 @@ export default function AdminDashboard() {
                             <label className="text-[9px] text-slate-400 font-bold block mb-1">{t('starterLabel')}</label>
                             <input
                               type="number"
+                              step="any"
                               value={variant.recipe.starter}
                               readOnly={bakersPercentages.enabled}
                               onChange={(e) => {
@@ -3663,6 +3723,7 @@ export default function AdminDashboard() {
                             <label className="text-[9px] text-slate-400 font-bold block mb-1">{t('saltLabel')}</label>
                             <input
                               type="number"
+                              step="any"
                               value={variant.recipe.salt}
                               readOnly={bakersPercentages.enabled}
                               onChange={(e) => {
@@ -4382,30 +4443,42 @@ export default function AdminDashboard() {
 
         {/* Dedicated Finances & Analytics Tab */}
         {activeTab === 'finances' && (() => {
-          const toggleBatchPaidStatus = async (batchId, overridePaid = null, customNotes = null) => {
-            const current = batchPaymentStatus[batchId] || {};
-            const newIsPaid = overridePaid !== null ? overridePaid : !current.isPaid;
-            const updatedStatus = {
-              ...batchPaymentStatus,
-              [batchId]: {
-                isPaid: newIsPaid,
-                paidAt: newIsPaid ? (current.paidAt || new Date().toISOString()) : null,
-                notes: customNotes !== null ? customNotes : (current.notes || '')
-              }
-            };
-            setBatchPaymentStatus(updatedStatus);
+          const getBatchOrders = (b) => {
+            if (b && b.orders && b.orders.length > 0) return b.orders;
+            return orders.filter(o => o && o.batchId === b.id);
+          };
+
+          const toggleBatchPaidStatus = async (batchId, overridePaid = null) => {
+            const targetBatch = batches.find(b => b.id === batchId);
+            const batchOrds = targetBatch ? getBatchOrders(targetBatch) : orders.filter(o => o.batchId === batchId);
+            const paidCount = batchOrds.filter(o => o.isPaid).length;
+            const isAllPaid = batchOrds.length > 0 && paidCount === batchOrds.length;
+            const newIsPaid = overridePaid !== null ? overridePaid : !isAllPaid;
+
             try {
-              await authFetch('/api/settings', {
-                method: 'POST',
+              await authFetch(`/api/orders/batch/${batchId}/payment`, {
+                method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  key: 'batch_payment_status',
-                  value: JSON.stringify(updatedStatus)
-                })
+                body: JSON.stringify({ isPaid: newIsPaid })
               });
-              setStatusMsg(newIsPaid ? '✅ Marked bake as PAID' : 'ℹ️ Marked bake as UNPAID');
+              loadData();
+              setStatusMsg(newIsPaid ? '✅ Marked batch as PAID' : 'ℹ️ Marked batch as UNPAID');
             } catch (err) {
               console.error('Error saving batch payment status:', err);
+            }
+          };
+
+          const toggleSingleOrderPaidStatus = async (orderId, newIsPaid) => {
+            try {
+              await authFetch(`/api/orders/${orderId}/payment`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ isPaid: newIsPaid })
+              });
+              loadData();
+              setStatusMsg(newIsPaid ? '✅ Order marked as PAID' : 'ℹ️ Order marked as UNPAID');
+            } catch (err) {
+              console.error('Error toggling order payment:', err);
             }
           };
 
@@ -4420,9 +4493,15 @@ export default function AdminDashboard() {
               });
             }
             if (financePaymentFilter === 'paid') {
-              list = list.filter((b) => batchPaymentStatus[b.id]?.isPaid);
+              list = list.filter((b) => {
+                const bOrds = getBatchOrders(b);
+                return bOrds.length > 0 && bOrds.every(o => o.isPaid);
+              });
             } else if (financePaymentFilter === 'unpaid') {
-              list = list.filter((b) => !batchPaymentStatus[b.id]?.isPaid);
+              list = list.filter((b) => {
+                const bOrds = getBatchOrders(b);
+                return bOrds.some(o => !o.isPaid);
+              });
             }
             const now = new Date();
             list = list.filter((b) => {
@@ -4456,12 +4535,14 @@ export default function AdminDashboard() {
             const headers = ["Batch Date", "UID", "Payment Status", "Paid Date", "Gross Sales (EUR)", "Material Cost (EUR)", "Net Profit (EUR)", "Margin (%)"];
             const rows = filteredBatchesList.map((b) => {
               const details = getBatchFinancialDetails(b);
-              const pInfo = batchPaymentStatus[b.id];
+              const bOrds = orders.filter(o => o.batchId === b.id);
+              const paidCount = bOrds.filter(o => o.isPaid).length;
+              const isPaid = bOrds.length > 0 && paidCount === bOrds.length;
               return [
                 new Date(b.date).toLocaleDateString(),
                 `#${b.id.slice(0, 8).toUpperCase()}`,
-                pInfo?.isPaid ? "PAID" : "UNPAID",
-                pInfo?.paidAt ? new Date(pInfo.paidAt).toLocaleDateString() : "-",
+                isPaid ? "PAID" : (paidCount > 0 ? "PARTIAL" : "UNPAID"),
+                "-",
                 details.revenue.toFixed(2),
                 details.totalCost.toFixed(2),
                 details.profit.toFixed(2),
@@ -4482,11 +4563,14 @@ export default function AdminDashboard() {
 
           const totalStats = filteredBatchesList.reduce((acc, b) => {
             const details = getBatchFinancialDetails(b);
-            const isPaid = !!batchPaymentStatus[b.id]?.isPaid;
+            const bOrds = getBatchOrders(b);
+            const paidCount = bOrds.filter(o => o.isPaid).length;
+            const isFullyPaid = bOrds.length > 0 && paidCount === bOrds.length;
+
             acc.revenue += details.revenue;
             acc.cost += details.totalCost;
             acc.profit += details.profit;
-            if (isPaid) {
+            if (isFullyPaid) {
               acc.paidRevenue += details.revenue;
               acc.paidCount += 1;
             } else {
@@ -4824,38 +4908,40 @@ export default function AdminDashboard() {
 
                                 <div className="flex flex-wrap items-center gap-4 md:gap-6">
                                   {/* Payment Status Badge & Toggle */}
-                                  <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
-                                    {pInfo.isPaid ? (
-                                      <div className="flex items-center gap-1.5 bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 px-3 py-1 rounded-2xl text-[10px] font-black border border-emerald-300 dark:border-emerald-800 shadow-sm">
-                                        <span>🟢 PAID</span>
-                                        {pInfo.paidAt && (
-                                          <span className="text-[9px] opacity-75 font-mono hidden sm:inline">
-                                            ({new Date(pInfo.paidAt).toLocaleDateString()})
-                                          </span>
+                                  {(() => {
+                                    const bOrds = getBatchOrders(b);
+                                    const paidCount = bOrds.filter(o => o.isPaid).length;
+                                    const isFullyPaid = bOrds.length > 0 && paidCount === bOrds.length;
+                                    return (
+                                      <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5">
+                                        {isFullyPaid ? (
+                                          <div className="flex items-center gap-1.5 bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 px-3 py-1 rounded-2xl text-[10px] font-black border border-emerald-300 dark:border-emerald-800 shadow-sm">
+                                            <span>🟢 PAID ({paidCount}/{bOrds.length})</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => toggleBatchPaidStatus(b.id, false)}
+                                              className="ml-1 text-[9px] underline hover:text-emerald-950 dark:hover:text-white"
+                                              title="Mark as Unpaid"
+                                            >
+                                              Unmark
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <div className="flex items-center gap-1.5 bg-rose-100/90 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 px-2.5 py-1 rounded-2xl text-[10px] font-black border border-rose-300 dark:border-rose-800 shadow-sm">
+                                            <span>{paidCount > 0 ? `⏳ PARTIAL (${paidCount}/${bOrds.length})` : '🔴 UNPAID'}</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => toggleBatchPaidStatus(b.id, true)}
+                                              className="ml-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[9px] font-black shadow transition active:scale-95 cursor-pointer"
+                                              title="Mark Full Batch as Paid"
+                                            >
+                                              ✓ Mark Full Batch Paid
+                                            </button>
+                                          </div>
                                         )}
-                                        <button
-                                          type="button"
-                                          onClick={() => toggleBatchPaidStatus(b.id, false)}
-                                          className="ml-1 text-[9px] underline hover:text-emerald-950 dark:hover:text-white"
-                                          title="Mark as Unpaid"
-                                        >
-                                          Unmark
-                                        </button>
                                       </div>
-                                    ) : (
-                                      <div className="flex items-center gap-1.5 bg-rose-100/90 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 px-2.5 py-1 rounded-2xl text-[10px] font-black border border-rose-300 dark:border-rose-800 shadow-sm">
-                                        <span>🔴 UNPAID</span>
-                                        <button
-                                          type="button"
-                                          onClick={() => toggleBatchPaidStatus(b.id, true)}
-                                          className="ml-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[9px] font-black shadow transition active:scale-95 cursor-pointer"
-                                          title="Mark as Paid"
-                                        >
-                                          ✓ Mark Paid
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
+                                    );
+                                  })()}
 
                                   <div className="text-right">
                                     <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-black">Sales</span>
@@ -5012,10 +5098,25 @@ export default function AdminDashboard() {
                                               </div>
 
                                               <div className="flex items-center gap-2">
-                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Order Total:</span>
+                                                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total:</span>
                                                 <span className="font-black text-bakery-600 dark:text-bakery-400 text-sm font-mono">
                                                   €{oTotal.toFixed(2)}
                                                 </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    toggleSingleOrderPaidStatus(ord.id, !ord.isPaid);
+                                                  }}
+                                                  className={`px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 shadow-xs flex items-center gap-1 cursor-pointer border ${
+                                                    ord.isPaid 
+                                                      ? 'bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600' 
+                                                      : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800 hover:bg-rose-200'
+                                                  }`}
+                                                  title="Click to toggle paid/unpaid status for this order"
+                                                >
+                                                  {ord.isPaid ? '🟢 Paid' : '🔴 Unpaid'}
+                                                </button>
                                                 <span className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-bold uppercase">
                                                   {ord.status}
                                                 </span>
@@ -5785,7 +5886,7 @@ export default function AdminDashboard() {
                     >
                       <div className="border-b-2 border-black pb-1.5">
                         <div className="flex justify-between items-center text-[10px] font-black tracking-widest uppercase">
-                          <span>La Petite Farine</span>
+                          <span>Sourdough Rovinj</span>
                           <span>#{lbl.batchId}</span>
                         </div>
                         <h4 className="text-md font-extrabold mt-1 uppercase text-center tracking-tight leading-none">{lbl.productName}</h4>
@@ -5830,14 +5931,24 @@ export default function AdminDashboard() {
                 <p className="text-xs text-slate-500">{t('activeSubscriptionsDesc')}</p>
               </div>
 
-              <button
-                onClick={handleGenerateSubscriptions}
-                disabled={loading}
-                className="flex items-center gap-1.5 px-4 py-2 bg-bakery-500 hover:bg-bakery-600 text-white text-xs font-bold rounded-xl shadow-lg hover:shadow-bakery-500/20 transition disabled:opacity-50"
-              >
-                <RotateCw size={14} className={loading ? 'animate-spin' : ''} />
-                {t('generateWeeklyOrders')}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowAssignSubModal(true)}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-lg transition"
+                >
+                  <Plus size={14} />
+                  {t('assignSubscription', { defaultValue: 'Assign Subscription' })}
+                </button>
+
+                <button
+                  onClick={handleGenerateSubscriptions}
+                  disabled={loading}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-bakery-500 hover:bg-bakery-600 text-white text-xs font-bold rounded-xl shadow-lg hover:shadow-bakery-500/20 transition disabled:opacity-50"
+                >
+                  <RotateCw size={14} className={loading ? 'animate-spin' : ''} />
+                  {t('generateWeeklyOrders')}
+                </button>
+              </div>
             </div>
 
             {/* Subscription Stats */}
@@ -5889,87 +6000,503 @@ export default function AdminDashboard() {
                         </td>
                       </tr>
                     ) : (
-                      standingOrders.map((so) => (
-                        <tr key={so.id} className="hover:bg-slate-200/40 dark:hover:bg-slate-900/20 transition">
-                          <td className="p-4 font-bold text-slate-800 dark:text-slate-100">
-                            <div>{so.user?.name}</div>
-                            <div className="text-[10px] text-slate-500 font-normal">{so.user?.email}</div>
-                          </td>
-                          <td className="p-4">
-                            <span className="font-semibold text-slate-700 dark:text-slate-300">
-                              {so.productVariant?.product?.name}
-                            </span>
-                            <span className="text-[10px] text-slate-500 block">
-                              {t('sizeLabel')} {so.productVariant?.size}
-                            </span>
-                          </td>
-                          <td className="p-4">
-                            <span className="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-extrabold px-2 py-0.5 rounded-full text-[10px]">
-                              {t('qty')}: {so.quantity}
-                            </span>
-                            <span className="text-[10px] text-slate-500 block mt-1">
-                              🕒 {t('slotLabel')} {formatSlotLabel(so.pickupSlot)}
-                            </span>
-                          </td>
-                          <td className="p-4 font-mono font-bold text-bakery-600">
-                            ${((so.productVariant?.price || 0) * so.quantity).toFixed(2)}
-                          </td>
-                          <td className="p-4">
-                            <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                              so.active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
-                            }`}>
-                              {so.active ? t('active') : t('inactive')}
-                            </span>
-                          </td>
-                          <td className="p-4 text-right">
-                            <button
-                              onClick={async () => {
-                                try {
-                                  const res = await authFetch(`/api/standing-orders/${so.id}`, {
-                                    method: 'PUT',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ active: !so.active })
-                                  });
-                                  if (res.ok) {
-                                    setStatusMsg(t('standingOrderStatusUpdated'));
-                                    fetchStandingOrders();
-                                  }
-                                } catch (err) {}
-                              }}
-                              className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition ${
-                                so.active 
-                                  ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300' 
-                                  : 'bg-emerald-500 text-white hover:bg-emerald-600'
-                              }`}
-                            >
-                              {so.active ? t('pauseButton') : t('activateButton')}
-                            </button>
-                            <button
-                              onClick={async () => {
-                                if (!confirm(t('cancelSubscriptionConfirm'))) return;
-                                try {
-                                  const res = await authFetch(`/api/standing-orders/${so.id}`, {
-                                    method: 'DELETE'
-                                  });
-                                  if (res.ok) {
-                                    setStatusMsg(t('standingOrderCancelled'));
-                                    fetchStandingOrders();
-                                  }
-                                } catch (err) {}
-                              }}
-                              className="p-1.5 text-slate-400 hover:text-rose-500 transition ml-2"
-                              title="Delete Subscription"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
+                      standingOrders.map((so) => {
+                        const parts = (so.pickupSlot || '').split(' ');
+                        const currentDay = parts[0] || 'Tuesday';
+                        const currentTimeSlot = parts.slice(1).join(' ') || '09:00 - 10:30';
+
+                        return (
+                          <tr key={so.id} className="hover:bg-slate-200/40 dark:hover:bg-slate-900/20 transition">
+                            <td className="p-4 font-bold text-slate-800 dark:text-slate-100">
+                              <div>{so.user?.name}</div>
+                              <div className="text-[10px] text-slate-500 font-normal">{so.user?.email}</div>
+                            </td>
+                            <td className="p-4">
+                              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                                {so.productVariant?.product?.name}
+                              </span>
+                              <span className="text-[10px] text-slate-500 block">
+                                {t('sizeLabel')} {so.productVariant?.size}
+                              </span>
+                            </td>
+                            <td className="p-4">
+                              <div className="space-y-1">
+                                <span className="inline-block bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-extrabold px-2 py-0.5 rounded-full text-[10px]">
+                                  {t('qty')}: {so.quantity}x
+                                </span>
+                                <div className="text-[10px] font-bold text-amber-800 dark:text-amber-400 flex items-center gap-1">
+                                  <span>🔁 {t('every', { defaultValue: 'Every' })} {t(currentDay.toLowerCase(), { defaultValue: currentDay })}</span>
+                                  <span className="text-slate-400 font-normal">({currentTimeSlot})</span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-4 font-mono font-bold text-bakery-600">
+                              ${((so.productVariant?.price || 0) * so.quantity).toFixed(2)}
+                            </td>
+                            <td className="p-4">
+                              <div className="flex flex-col gap-1 items-start">
+                                <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                                  so.active ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
+                                }`}>
+                                  {so.active ? t('active') : t('inactive')}
+                                </span>
+                                {so.nextOrderSkipped && (
+                                  <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                                    {t('skippedNextWeek', { defaultValue: 'Skipped Next Order' })}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="p-4 text-right whitespace-nowrap">
+                              {/* Reschedule Button */}
+                              <button
+                                onClick={() => handleOpenRescheduleModal(so)}
+                                className="px-2 py-1 text-[10px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition inline-flex items-center gap-1 border border-slate-200 dark:border-slate-700"
+                                title="Reschedule Day & Slot"
+                              >
+                                <RotateCw size={11} />
+                                <span>{t('rescheduleSlot', { defaultValue: 'Reschedule' })}</span>
+                              </button>
+
+                              {/* Pause / Activate */}
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    const res = await authFetch(`/api/standing-orders/${so.id}`, {
+                                      method: 'PUT',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ active: !so.active })
+                                    });
+                                    if (res.ok) {
+                                      setStatusMsg(t('standingOrderStatusUpdated'));
+                                      fetchStandingOrders();
+                                    }
+                                  } catch (err) {}
+                                }}
+                                className={`ml-1 px-2 py-1 text-[10px] font-bold rounded-lg transition ${
+                                  so.active 
+                                    ? 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300' 
+                                    : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                                }`}
+                              >
+                                {so.active ? t('pauseButton') : t('activateButton')}
+                              </button>
+
+                              {/* Skip / Unskip */}
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    const res = await authFetch(`/api/standing-orders/${so.id}`, {
+                                      method: 'PUT',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ nextOrderSkipped: !so.nextOrderSkipped })
+                                    });
+                                    if (res.ok) {
+                                      setStatusMsg(t('subscriptionSkipped', { defaultValue: 'Next order skip status updated.' }));
+                                      fetchStandingOrders();
+                                    }
+                                  } catch (err) {}
+                                }}
+                                className={`ml-1 px-2 py-1 text-[10px] font-bold rounded-lg transition ${
+                                  so.nextOrderSkipped
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 hover:bg-emerald-200'
+                                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 hover:bg-amber-200'
+                                }`}
+                              >
+                                {so.nextOrderSkipped ? t('unskipNextOrder', { defaultValue: 'Unskip' }) : t('skipNextOrder', { defaultValue: 'Skip Next' })}
+                              </button>
+
+                              {/* Delete */}
+                              <button
+                                onClick={async () => {
+                                  if (!confirm(t('cancelSubscriptionConfirm'))) return;
+                                  try {
+                                    const res = await authFetch(`/api/standing-orders/${so.id}`, {
+                                      method: 'DELETE'
+                                    });
+                                    if (res.ok) {
+                                      setStatusMsg(t('standingOrderCancelled'));
+                                      fetchStandingOrders();
+                                    }
+                                  } catch (err) {}
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-rose-500 transition ml-1 inline-block align-middle"
+                                title="Delete Subscription"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
               </div>
             </div>
+
+            {/* Modal for Assigning Subscription (Admin) */}
+            {showAssignSubModal && createPortal(
+              (() => {
+                // Calculate total weekly price across all checked items
+                let totalWeeklyPrice = 0;
+                assignSelectedItems.forEach(item => {
+                  const variant = products.flatMap(p => p.variants || []).find(v => v.id === item.productVariantId);
+                  if (variant) totalWeeklyPrice += (variant.price * item.quantity);
+                });
+                if (assignSelectedItems.length === 0 && assignVariantId) {
+                  const fallbackVar = products.flatMap(p => p.variants || []).find(v => v.id === assignVariantId);
+                  if (fallbackVar) totalWeeklyPrice = fallbackVar.price * (Number(assignQuantity) || 1);
+                }
+
+                return (
+                  <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-rise space-y-5 my-auto">
+                      {/* Header */}
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center gap-2.5">
+                          <span className="p-2.5 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-2xl text-xl">👑</span>
+                          <div>
+                            <h3 className="text-base font-extrabold text-slate-800 dark:text-white">
+                              {t('assignSubscriptionModalTitle', { defaultValue: 'Assign Weekly Subscription' })}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Assign a repeating weekly order on behalf of a customer.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowAssignSubModal(false)}
+                          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold p-1"
+                        >
+                          &times;
+                        </button>
+                      </div>
+
+                      <form onSubmit={handleAssignSubscription} className="space-y-4">
+                        {/* Select Customer + Quick Add Inline Toggle */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                              1. {t('selectCustomer', { defaultValue: 'Select Customer' })}
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => setShowQuickAddCustomer(!showQuickAddCustomer)}
+                              className="text-[10px] font-black text-bakery-600 dark:text-bakery-400 hover:underline flex items-center gap-1"
+                            >
+                              {showQuickAddCustomer ? '✕ Cancel Quick-Add' : '➕ Quick-Add Customer'}
+                            </button>
+                          </div>
+
+                          {showQuickAddCustomer ? (
+                            <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-2xl space-y-2.5 animate-fade-in">
+                              <span className="text-[10px] font-black text-amber-800 dark:text-amber-400 uppercase tracking-widest block">
+                                Quick Customer Creation
+                              </span>
+                              <div className="grid grid-cols-2 gap-2">
+                                <input
+                                  type="text"
+                                  placeholder="Customer Name (e.g. Raša)"
+                                  value={quickCustomerName}
+                                  onChange={(e) => setQuickCustomerName(e.target.value)}
+                                  className="text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold"
+                                />
+                                <input
+                                  type="text"
+                                  placeholder="Phone Number (Optional)"
+                                  value={quickCustomerPhone}
+                                  onChange={(e) => setQuickCustomerPhone(e.target.value)}
+                                  className="text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={handleQuickAddCustomerSubmit}
+                                className="w-full py-2 bg-bakery-500 hover:bg-bakery-600 text-white font-black rounded-xl text-xs shadow transition"
+                              >
+                                Save & Select Customer
+                              </button>
+                            </div>
+                          ) : (
+                            <select
+                              value={assignUserId}
+                              onChange={(e) => setAssignUserId(e.target.value)}
+                              className="w-full text-xs p-3 border rounded-2xl dark:bg-slate-950 dark:border-slate-800 bg-white dark:text-slate-100 font-bold focus:ring-2 focus:ring-bakery-500"
+                              required
+                            >
+                              <option value="">-- Choose Customer --</option>
+                              {users.map(u => (
+                                <option key={u.id} value={u.id}>
+                                  {u.name} ({u.email})
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+
+                        {/* Select Multiple Product Breads */}
+                        <div>
+                          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                            2. {t('selectProductVariant', { defaultValue: 'Select Bread Items & Quantities' })}
+                          </label>
+                          
+                          <div className="space-y-2 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 max-h-52 overflow-y-auto bg-slate-50/50 dark:bg-slate-950/50">
+                            {products.map(p =>
+                              p.variants?.map(v => {
+                                const checkedItem = assignSelectedItems.find(i => i.productVariantId === v.id);
+                                const isChecked = Boolean(checkedItem);
+                                const currentQty = checkedItem ? checkedItem.quantity : 1;
+
+                                return (
+                                  <div key={v.id} className="flex items-center justify-between p-2 rounded-xl border border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+                                    <label className="flex items-center gap-2 cursor-pointer text-xs font-extrabold text-slate-800 dark:text-slate-100 flex-1">
+                                      <input
+                                        type="checkbox"
+                                        checked={isChecked}
+                                        onChange={(e) => {
+                                          if (e.target.checked) {
+                                            setAssignSelectedItems([...assignSelectedItems, { productVariantId: v.id, quantity: 1 }]);
+                                          } else {
+                                            setAssignSelectedItems(assignSelectedItems.filter(i => i.productVariantId !== v.id));
+                                          }
+                                        }}
+                                        className="w-4 h-4 rounded text-bakery-500 focus:ring-bakery-500 cursor-pointer"
+                                      />
+                                      <span>{p.name} ({v.size})</span>
+                                      <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[11px] ml-auto mr-2">€{v.price.toFixed(2)}</span>
+                                    </label>
+
+                                    {isChecked && (
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            if (currentQty <= 1) return;
+                                            setAssignSelectedItems(assignSelectedItems.map(i => i.productVariantId === v.id ? { ...i, quantity: currentQty - 1 } : i));
+                                          }}
+                                          className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs hover:bg-slate-200 transition"
+                                        >
+                                          -
+                                        </button>
+                                        <span className="font-mono font-extrabold text-xs w-5 text-center">{currentQty}x</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setAssignSelectedItems(assignSelectedItems.map(i => i.productVariantId === v.id ? { ...i, quantity: currentQty + 1 } : i));
+                                          }}
+                                          className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs hover:bg-slate-200 transition"
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Day Selection (Tuesday, Thursday, Saturday) */}
+                        <div>
+                          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                            3. {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
+                          </label>
+                          <div className="grid grid-cols-3 gap-2">
+                            {[
+                              { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞', badge: 'Mid-week' },
+                              { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖', badge: 'Fresh' },
+                              { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨', badge: 'Weekend' }
+                            ].map((dayObj) => {
+                              const isSelected = assignDay === dayObj.id;
+                              return (
+                                <button
+                                  key={dayObj.id}
+                                  type="button"
+                                  onClick={() => setAssignDay(dayObj.id)}
+                                  className={`p-3 rounded-2xl border transition-all text-left flex flex-col justify-between relative ${
+                                    isSelected
+                                      ? 'border-bakery-500 bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-white ring-2 ring-bakery-500/20 shadow'
+                                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                                  }`}
+                                >
+                                  <div className="flex justify-between items-center mb-1">
+                                    <span className="text-lg">{dayObj.icon}</span>
+                                    {isSelected && (
+                                      <span className="w-4 h-4 bg-bakery-500 text-white rounded-full flex items-center justify-center text-[10px]">✓</span>
+                                    )}
+                                  </div>
+                                  <span className="font-extrabold text-xs block">{t(dayObj.labelKey, { defaultValue: dayObj.defaultLabel })}</span>
+                                  <span className="text-[9px] text-slate-400 font-semibold">{dayObj.badge}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Time Slot Selection */}
+                        <div>
+                          <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                            4. {t('timeSlotWindow', { defaultValue: 'Pickup Time Window' })}
+                          </label>
+                          <div className="grid grid-cols-3 gap-2">
+                            {['09:00 - 10:30', '10:30 - 12:00', '16:00 - 18:00'].map((slot) => {
+                              const isSelected = assignTimeSlot === slot;
+                              return (
+                                <button
+                                  key={slot}
+                                  type="button"
+                                  onClick={() => setAssignTimeSlot(slot)}
+                                  className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center ${
+                                    isSelected
+                                      ? 'bg-bakery-500 text-white border-bakery-500 shadow'
+                                      : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  {slot}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Summary Card */}
+                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1">
+                          <div className="flex justify-between items-center text-xs font-bold text-slate-700 dark:text-slate-300">
+                            <span>{t('weeklySummary', { defaultValue: 'Weekly Total' })}:</span>
+                            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-black">€{totalWeeklyPrice.toFixed(2)} / wk</span>
+                          </div>
+                          <p className="text-[11px] text-slate-500">
+                            🔁 Bakes every <strong className="text-slate-700 dark:text-slate-200">{t(assignDay.toLowerCase(), { defaultValue: assignDay })}</strong> at <strong className="text-slate-700 dark:text-slate-200">{assignTimeSlot}</strong>
+                          </p>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-3 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowAssignSubModal(false)}
+                            className="flex-1 py-3 border rounded-2xl text-xs font-bold dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                          >
+                            {t('cancel', { defaultValue: 'Cancel' })}
+                          </button>
+                          <button
+                            type="submit"
+                            className="flex-1 py-3 bg-gradient-to-r from-bakery-500 to-bakery-600 hover:from-bakery-600 hover:to-bakery-700 text-white font-extrabold text-xs rounded-2xl shadow-lg transition"
+                          >
+                            {t('confirmSubscription', { defaultValue: 'Confirm Subscription' })}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                );
+              })(),
+              document.body
+            )}
+
+            {/* Reschedule Modal for Admin */}
+            {editingRescheduleSub && createPortal(
+              <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
+                <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-rise space-y-4 my-auto">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                      <h3 className="text-base font-extrabold text-slate-800 dark:text-white">
+                        {t('rescheduleModalTitle', { defaultValue: 'Reschedule Subscription' })}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Customer: <strong className="text-slate-700 dark:text-slate-300">{editingRescheduleSub.user?.name}</strong> • Item: {editingRescheduleSub.productVariant?.product?.name} ({editingRescheduleSub.productVariant?.size})
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingRescheduleSub(null)}
+                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-bold"
+                    >
+                      &times;
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleConfirmReschedule} className="space-y-4">
+                    {/* Day Selection */}
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                        {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞' },
+                          { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖' },
+                          { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨' }
+                        ].map((dayObj) => {
+                          const isSelected = rescheduleDay === dayObj.id;
+                          return (
+                            <button
+                              key={dayObj.id}
+                              type="button"
+                              onClick={() => setRescheduleDay(dayObj.id)}
+                              className={`p-2.5 rounded-2xl border transition-all text-center flex flex-col items-center justify-center ${
+                                isSelected
+                                  ? 'border-bakery-500 bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-white ring-2 ring-bakery-500/20 font-bold'
+                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                              }`}
+                            >
+                              <span className="text-base mb-0.5">{dayObj.icon}</span>
+                              <span className="text-xs">{t(dayObj.labelKey, { defaultValue: dayObj.defaultLabel })}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Time Slot Selection */}
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
+                        {t('timeSlotWindow', { defaultValue: 'Pickup Time Window' })}
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {['09:00 - 10:30', '10:30 - 12:00', '16:00 - 18:00'].map((slot) => {
+                          const isSelected = rescheduleTimeSlot === slot;
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              onClick={() => setRescheduleTimeSlot(slot)}
+                              className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition text-center ${
+                                isSelected
+                                  ? 'bg-bakery-500 text-white border-bakery-500 shadow'
+                                  : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
+                              }`}
+                            >
+                              {slot}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => setEditingRescheduleSub(null)}
+                        className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      >
+                        {t('cancel', { defaultValue: 'Cancel' })}
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 text-xs font-bold rounded-xl bg-bakery-500 hover:bg-bakery-600 text-white shadow-lg"
+                      >
+                        {t('confirmReschedule', { defaultValue: 'Confirm Reschedule' })}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>,
+              document.body
+            )}
           </div>
         )}
 
@@ -6181,7 +6708,7 @@ export default function AdminDashboard() {
 
             {/* Lookup detailed history Modal */}
             {selectedLoyaltyUser && (
-              <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
                 <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-rise">
                   <div className="flex items-center justify-between mb-4 pb-2 border-b dark:border-slate-800">
                     <h3 className="text-md font-bold text-slate-800 dark:text-white flex items-center gap-2">
@@ -6831,7 +7358,7 @@ export default function AdminDashboard() {
 
       {/* WhatsApp notification helper modal */}
       {whatsappOrder && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-rise">
             <div className="flex items-center justify-between mb-4 pb-2 border-b dark:border-slate-800">
               <h3 className="text-md font-bold text-slate-800 dark:text-white flex items-center gap-2">
@@ -6939,7 +7466,7 @@ export default function AdminDashboard() {
 
       {/* Bulk WhatsApp notification modal */}
       {bulkWhatsappBatch && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-rise">
             {/* Header */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b dark:border-slate-800">
@@ -7171,7 +7698,7 @@ export default function AdminDashboard() {
       {showInternalOrderModal && (
         <div 
           onClick={() => setShowInternalOrderModal(false)}
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fade-in no-print cursor-pointer"
+          className="fixed inset-0 z-50 bg-slate-950/80 overflow-y-auto flex items-center justify-center p-3 sm:p-4 animate-fade-in no-print cursor-pointer"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
@@ -7477,7 +8004,7 @@ export default function AdminDashboard() {
 
       {/* Reschedule Baking Day Modal */}
       {showRescheduleModal && rescheduleOrder && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in no-print">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 flex items-center justify-center p-4 animate-fade-in no-print">
           <div className="glass-panel w-full max-w-md p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xl relative overflow-hidden animate-rise bg-white/95 dark:bg-slate-900/95">
             <h2 className="text-lg font-extrabold text-slate-800 dark:text-white flex items-center gap-2 mb-4 pb-2 border-b border-slate-200 dark:border-slate-800">
               <span>📅</span>
