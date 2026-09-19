@@ -99,90 +99,93 @@ function ApplicationRouter() {
   // 2. Unauthenticated Login / Register card
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-tr from-amber-50/50 via-slate-100 to-amber-100/30 dark:from-slate-950 dark:via-slate-900 dark:to-bakery-950/20 flex items-center justify-center p-4 relative">
-        
+      <div className="min-h-screen bg-[#f5f2eb] text-slate-900 flex items-center justify-center p-4 sm:p-8 relative overflow-hidden select-none dark:bg-slate-950 dark:text-slate-100">
+        <div className="absolute inset-x-0 top-0 h-2 bg-amber-500" />
+
         {/* Floating Language Switcher top right */}
         <div className="absolute top-6 right-6 z-50">
           <LanguageSwitcher />
         </div>
 
-        <div className="glass-panel w-full max-w-md p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl relative overflow-hidden animate-rise mt-8">
+        <div className="w-full max-w-md p-7 sm:p-9 rounded-[2rem] bg-white border border-slate-200 shadow-[0_24px_70px_rgba(71,55,33,0.14)] relative z-10 animate-rise dark:bg-slate-900 dark:border-slate-800 dark:shadow-2xl">
           
-          {/* Logo */}
-          <div className="text-center mb-6">
-            <span className="text-4xl">🍞</span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-bakery-800 dark:text-bakery-400 mt-2">
+          {/* Brand Logo & Title */}
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-2xl mb-3">
+              🍞
+            </div>
+            <h2 className="text-2xl font-black tracking-tight text-slate-950 dark:text-white">
               {t('laPetiteFarine')}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t('microbakeryMgmt')}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">{t('microbakeryMgmt')}</p>
           </div>
 
           {/* Messages */}
           {errorMsg && (
-            <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 text-red-800 dark:text-red-300 rounded-xl text-xs flex items-center gap-2">
-              <AlertCircle size={14} className="shrink-0" />
-              <span>{errorMsg}</span>
+            <div className="mb-4 p-3.5 bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-2xl text-xs flex items-center gap-2.5 animate-fade-in">
+              <AlertCircle size={15} className="shrink-0 text-rose-400" />
+              <span className="font-medium leading-relaxed">{errorMsg}</span>
             </div>
           )}
 
           {statusMsg && (
-            <div className="mb-4 p-3 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2">
-              <CheckCircle size={14} className="shrink-0" />
-              <span>{statusMsg}</span>
+            <div className="mb-4 p-3.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-2xl text-xs flex items-center gap-2.5 animate-fade-in">
+              <CheckCircle size={15} className="shrink-0 text-emerald-400" />
+              <span className="font-medium leading-relaxed">{statusMsg}</span>
             </div>
           )}
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             {isRegister && (
               <div>
-                <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">{t('fullName')}</label>
+                <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1.5">{t('fullName')}</label>
                 <div className="relative">
-                  <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
                     type="text"
                     required
                     placeholder="e.g. John Doe"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full text-xs p-3 pl-10 border rounded-xl dark:bg-slate-950 dark:border-slate-800 focus:border-bakery-500 focus:outline-none"
+                    className="w-full text-xs p-3.5 pl-10 border rounded-2xl bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 focus:outline-none transition dark:bg-slate-950 dark:border-slate-800 dark:text-slate-100"
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">{t('emailAddr')}</label>
+              <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1.5">{t('emailAddr')}</label>
               <div className="relative">
-                <Mail size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type="email"
                   required
                   placeholder="e.g. customer@bakery.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full text-xs p-3 pl-10 border rounded-xl dark:bg-slate-950 dark:border-slate-800 focus:border-bakery-500 focus:outline-none"
+                  className="w-full text-xs p-3.5 pl-10 border rounded-2xl bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 focus:outline-none transition dark:bg-slate-950 dark:border-slate-800 dark:text-slate-100"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">{t('password')}</label>
+              <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1.5">{t('password')}</label>
               <div className="relative">
-                <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="Password"
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full text-xs p-3 pl-10 border rounded-xl dark:bg-slate-950 dark:border-slate-800 focus:border-bakery-500 focus:outline-none"
+                  className="w-full text-xs p-3.5 pl-10 pr-10 border rounded-2xl bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 focus:outline-none transition dark:bg-slate-950 dark:border-slate-800 dark:text-slate-100"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition"
                 >
-                  {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
             </div>
@@ -190,7 +193,7 @@ function ApplicationRouter() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full mt-2 bg-gradient-to-r from-bakery-500 to-bakery-600 hover:from-bakery-600 hover:to-bakery-700 text-white font-extrabold py-3 rounded-xl shadow-lg hover:shadow-bakery-500/20 transition disabled:opacity-50 text-xs uppercase tracking-wider"
+              className="w-full mt-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition active:scale-[0.99] disabled:opacity-50 text-xs uppercase tracking-wider"
             >
               {submitting ? t('laminatingDough') : isRegister ? t('registerAccount') : t('authenticateSession')}
             </button>
@@ -201,7 +204,7 @@ function ApplicationRouter() {
             <button
               onClick={triggerGoogleOAuth}
               type="button"
-              className="w-full border border-slate-300 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs"
+              className="w-full border border-slate-200 bg-slate-50 hover:bg-slate-100 font-bold py-3 rounded-2xl transition flex items-center justify-center gap-2.5 text-xs text-slate-600 active:scale-[0.99] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path fill="#EA4335" d="M12 5.04c1.66 0 3.2.57 4.38 1.69l3.27-3.27C17.67 1.47 15.01 1 12 1 7.24 1 3.23 3.76 1.34 7.78l3.85 2.99C6.1 7.77 8.82 5.04 12 5.04z"/>
@@ -220,7 +223,7 @@ function ApplicationRouter() {
                 setErrorMsg('');
                 setStatusMsg('');
               }}
-              className="text-bakery-600 dark:text-bakery-400 font-bold hover:underline"
+              className="text-bakery-400 font-bold hover:text-bakery-300 transition"
             >
               {isRegister ? t('alreadyRegistered') : t('newBakeryClient')}
             </button>

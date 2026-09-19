@@ -401,7 +401,7 @@ export default function OverviewTab({
               </button>
             </div>
             <div className="flex items-center justify-between">
-              <span className="font-mono text-4xl font-extrabold text-sky-400 drop-shadow-[0_0_10px_rgba(56,189,248,0.15)]">
+              <span className="font-mono text-4xl font-extrabold text-amber-400 drop-shadow-[0_0_10px_rgba(245,158,11,0.15)]">
                 {formatTime(finalTimerSeconds)}
               </span>
               <button
@@ -690,12 +690,13 @@ export default function OverviewTab({
   return (
     <div className="space-y-8 no-print animate-rise">
       {/* PERSISTENT HEADER BLOCK */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-6">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
-            🌾 {t('bakeryDashboard', { defaultValue: 'Bakery Operations' })}
+          <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-base shadow-sm">🌾</span>
+            {t('bakeryDashboard', { defaultValue: 'Bakery Operations' })}
           </h2>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
+          <p className="text-xs text-slate-500 font-medium mt-1">
             {selectedCalculationBatchId === 'all' 
               ? t('realtimeOps', { defaultValue: 'Real-time recipe scaling & active queue logistics' })
               : (() => {
@@ -711,12 +712,12 @@ export default function OverviewTab({
 
         {/* Action Controls */}
         <div className="flex items-center flex-wrap gap-3">
-          {/* Beautiful Glassmorphic Dropdown */}
+          {/* Glassmorphic Batch Selector Dropdown */}
           <div className="relative">
             <select
               value={selectedCalculationBatchId}
               onChange={handleBatchFilterChange}
-              className="appearance-none bg-white/75 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 rounded-xl pl-9 pr-10 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-900 transition focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 shadow-sm cursor-pointer min-w-[200px]"
+              className="appearance-none bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-xl pl-9 pr-10 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-700 transition focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 shadow-sm cursor-pointer min-w-[210px]"
             >
               <option value="all">
                 {t('activeQueueOption', { defaultValue: 'Live Queue (Auto-Sync)' })}
@@ -742,12 +743,11 @@ export default function OverviewTab({
                 </optgroup>
               )}
             </select>
-            {/* Custom Icon placement on left and down arrow on right */}
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-450 pointer-events-none text-xs">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs">
               {selectedCalculationBatchId === 'all' ? '🌐' : '📦'}
             </div>
             <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
               </svg>
             </div>
@@ -755,16 +755,16 @@ export default function OverviewTab({
 
           <button
             onClick={loadAllData}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition duration-150 active:scale-95 shadow-sm"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition duration-150 active:scale-95 shadow-sm"
           >
-            <RotateCw size={13} className={loading ? 'animate-spin text-amber-500' : 'text-slate-400'} />
+            <RotateCw size={14} className={loading ? 'animate-spin text-amber-500' : 'text-slate-400'} />
             {t('refreshEngine', { defaultValue: 'Sync Engine' })}
           </button>
 
           {selectedCalculationBatchId && selectedCalculationBatchId !== 'all' && (
             <button
               onClick={() => setKitchenMode(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-bakery-600 hover:bg-bakery-700 text-white text-xs font-black transition duration-150 active:scale-95 shadow-md shadow-bakery-600/10"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-xs font-black transition duration-150 active:scale-95 shadow-lg shadow-amber-500/20"
             >
               <span>🧑‍🍳</span>
               {t('kitchenModeButton', { defaultValue: 'Kitchen Mode' })}
@@ -775,21 +775,21 @@ export default function OverviewTab({
 
       {/* CONDITIONAL BODY LOADING / EMPTY / MAIN CONTENT */}
       {loading ? (
-        <div className="glass-card rounded-3xl p-16 border border-slate-200 dark:border-slate-800/60 text-center shadow-lg bg-white/40 dark:bg-slate-900/40 backdrop-blur-md animate-fade-in">
+        <div className="rounded-3xl p-16 border border-slate-200 dark:border-slate-800 text-center shadow-lg bg-white dark:bg-slate-900/60 backdrop-blur-md animate-fade-in">
           <div className="flex flex-col items-center justify-center space-y-4">
             <div className="relative flex items-center justify-center">
               <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
               <span className="absolute text-lg">🌾</span>
             </div>
-            <p className="text-xs text-slate-500 font-extrabold tracking-wide uppercase mt-4">
+            <p className="text-xs text-slate-400 font-extrabold tracking-wide uppercase mt-4">
               {t('loadingOperations', { defaultValue: 'Calculating recipe weights, batch costs, and inventories...' })}
             </p>
           </div>
         </div>
       ) : !calculations ? (
-        <div className="glass-card rounded-3xl p-16 border border-slate-200 dark:border-slate-800/60 text-center shadow-lg bg-white/40 dark:bg-slate-900/40 backdrop-blur-md animate-fade-in">
+        <div className="rounded-3xl p-16 border border-slate-200 dark:border-slate-800 text-center shadow-lg bg-white dark:bg-slate-900/60 backdrop-blur-md animate-fade-in">
           <div className="flex flex-col items-center justify-center space-y-5 max-w-md mx-auto">
-            <div className="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center text-3xl animate-pulse">
+            <div className="w-16 h-16 bg-amber-500/10 rounded-2xl border border-amber-500/20 flex items-center justify-center text-3xl animate-pulse">
               🌾
             </div>
             <div>
@@ -807,7 +807,7 @@ export default function OverviewTab({
               <button
                 type="button"
                 onClick={loadAllData}
-                className="py-2 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition duration-250 shadow-md shadow-amber-500/10 active:scale-95"
+                className="py-2.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition duration-250 shadow-md shadow-amber-500/20 active:scale-95"
               >
                 {t('refreshEngine', { defaultValue: 'Reload Engine' })}
               </button>
@@ -829,14 +829,14 @@ export default function OverviewTab({
               day: 'numeric'
             });
             return (
-              <div className="glass-card rounded-2xl p-4 border border-amber-500/20 bg-amber-500/5 text-amber-800 dark:text-amber-200 flex items-center justify-between flex-wrap gap-4 animate-rise no-print">
+              <div className="rounded-2xl p-4 border border-amber-500/30 bg-amber-500/10 text-amber-300 flex items-center justify-between flex-wrap gap-4 animate-rise no-print backdrop-blur-xl">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">📦</span>
                   <div>
-                    <h4 className="text-xs font-black uppercase tracking-wider">
+                    <h4 className="text-xs font-black uppercase tracking-wider text-amber-200">
                       {t('historicalBatchView', { defaultValue: 'Viewing Archived Batch Run' })}
                     </h4>
-                    <p className="text-[11px] opacity-90 mt-0.5 font-medium">
+                    <p className="text-[11px] opacity-90 mt-0.5 font-medium text-amber-300/80">
                       {t('historicalBatchViewDesc', { 
                         defaultValue: 'You are viewing the compiled recipes, ingredients, and metrics for Batch #{uid} (baked on {date}).' 
                       }).replace('{uid}', selectedBatch.id.slice(0, 8).toUpperCase()).replace('{date}', formattedDate)}
@@ -845,7 +845,7 @@ export default function OverviewTab({
                 </div>
                 <button
                   onClick={() => handleBatchFilterChange({ target: { value: 'all' } })}
-                  className="py-1.5 px-3.5 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 hover:bg-amber-500 text-amber-700 hover:text-white dark:text-amber-300 dark:hover:text-amber-100 text-[10px] font-extrabold transition duration-150 uppercase tracking-wider"
+                  className="py-2 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500 text-amber-200 hover:text-white text-[10px] font-extrabold transition duration-150 uppercase tracking-wider border border-amber-500/40"
                 >
                   {t('backToActiveQueue', { defaultValue: 'Return to Active Queue' })}
                 </button>
@@ -862,27 +862,24 @@ export default function OverviewTab({
         if (!topBatch) return null;
 
         return (
-          <div className="glass-panel rounded-3xl p-5 border border-bakery-500/30 bg-gradient-to-r from-bakery-500/10 via-amber-500/5 to-orange-500/10 shadow-lg no-print">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="rounded-2xl p-5 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm no-print relative overflow-hidden">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="text-xl">🔥</span>
-                  <h3 className="font-extrabold text-sm text-slate-800 dark:text-slate-100 uppercase tracking-wide">
+                  <h3 className="font-black text-sm text-slate-900 dark:text-white uppercase tracking-wide">
                     Production Batch Run #{topBatch.id.slice(0, 8).toUpperCase()}
                   </h3>
-                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-bakery-500/20 text-bakery-700 dark:text-bakery-300 font-mono">
+                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 font-mono border border-amber-500/30">
                     📅 {new Date(topBatch.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                   </span>
-                  <span className="text-[10px] font-bold text-slate-500">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     ({topBatch.orders?.length || 0} orders)
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  Advancing batch stage syncs batch status across all linked orders and ingredients.
-                </p>
               </div>
 
-              <div className="flex items-center gap-1.5 p-1.5 bg-slate-900/90 rounded-2xl border border-slate-800 shadow-inner flex-wrap sm:flex-nowrap">
+              <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex-wrap sm:flex-nowrap">
                 {[
                   { id: 'DRAFT', label: 'Draft', icon: '📝' },
                   { id: 'IN_PRODUCTION', label: 'In Production', icon: '🥣' },
@@ -895,10 +892,10 @@ export default function OverviewTab({
                       key={stage.id}
                       type="button"
                       onClick={() => handleUpdateBatchStatus && handleUpdateBatchStatus(topBatch.id, stage.id)}
-                      className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                         isActive
-                          ? 'bg-gradient-to-r from-bakery-500 to-bakery-600 text-white shadow-md shadow-bakery-500/30 scale-[1.03]'
-                          : 'text-slate-400 hover:text-white hover:bg-white/10'
+                          ? 'bg-amber-500 text-white shadow-sm scale-[1.02]'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                       }`}
                     >
                       <span>{stage.icon}</span>
@@ -912,43 +909,53 @@ export default function OverviewTab({
         );
       })()}
 
-      {/* Quick Metrics Widget */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('totalActiveOrders', { defaultValue: 'Total Active Orders' })}</span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-800 dark:text-slate-100">{calculations ? (calculations.summary?.totalActiveOrders ?? calculations.ordersCount ?? 0) : 0}</span>
-            <span className="text-[10px] text-slate-400 font-bold">{t('ordersLabel', { defaultValue: 'orders' })}</span>
+      {/* Sleek High-Impact SaaS Metrics Widget */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between transition">
+          <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
+            {t('totalActiveOrders', { defaultValue: 'Total Active Orders' })}
+          </span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
+              {calculations ? (calculations.summary?.totalActiveOrders ?? calculations.ordersCount ?? 0) : 0}
+            </span>
+            <span className="text-xs text-amber-600 dark:text-amber-400 font-extrabold uppercase tracking-wider">{t('ordersLabel', { defaultValue: 'orders' })}</span>
           </div>
         </div>
 
-        <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('totalProductsBaking', { defaultValue: 'Total Products Baking' })}</span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-800 dark:text-slate-100">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between transition">
+          <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
+            {t('totalProductsBaking', { defaultValue: 'Total Products Baking' })}
+          </span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
               {calculations ? (calculations.summary?.totalProductsCount ?? (calculations.productBreakdown?.reduce((acc, p) => acc + (p.quantity || 0), 0) ?? 0)) : 0}
             </span>
-            <span className="text-[10px] text-slate-400 font-bold">{t('itemsLabel', { defaultValue: 'items' })}</span>
+            <span className="text-xs text-sky-600 dark:text-sky-400 font-extrabold uppercase tracking-wider">{t('itemsLabel', { defaultValue: 'loaves' })}</span>
           </div>
         </div>
 
-        <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('cumulFlourKg', { defaultValue: 'Cumulative Flour' })}</span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-800 dark:text-slate-100">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between transition">
+          <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
+            {t('cumulFlourKg', { defaultValue: 'Cumulative Flour' })}
+          </span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
               {calculations ? (calculations.summary.totalFlourGrams / 1000).toFixed(1) : '0.0'}
             </span>
-            <span className="text-[10px] text-slate-400 font-bold">kg</span>
+            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-extrabold uppercase tracking-wider">kg flour</span>
           </div>
         </div>
 
-        <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
-          <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('totalEstDoughWeight', { defaultValue: 'Est. Dough Weight' })}</span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-black text-slate-800 dark:text-slate-100">
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between transition">
+          <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
+            {t('totalEstDoughWeight', { defaultValue: 'Est. Dough Weight' })}
+          </span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
               {calculations ? (calculations.summary.totalDoughWeightGrams / 1000).toFixed(1) : '0.0'}
             </span>
-            <span className="text-[10px] text-slate-400 font-bold">kg</span>
+            <span className="text-xs text-amber-600 dark:text-amber-400 font-extrabold uppercase tracking-wider">kg dough</span>
           </div>
         </div>
       </div>
@@ -960,16 +967,16 @@ export default function OverviewTab({
           {/* PRO MODE VS STANDARD MODE BRANCH */}
           {isProMode ? (
             /* ULTRA-RAW BRUTALIST MIXING BENCH SHEET FOR PRO MODE */
-            <div className="space-y-8 py-2 font-mono text-slate-900 dark:text-slate-100">
+            <div className="space-y-6 py-2">
               {/* Top Control Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-slate-900 dark:border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div>
-                  <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight flex items-center gap-2">
+                  <h2 className="text-lg md:text-xl font-black uppercase tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
                     <span>⚡</span>
-                    <span>PRO MIXING BENCH SHEET</span>
+                    <span>Pro Mixing Bench Sheet</span>
                   </h2>
-                  <p className="text-xs font-bold text-slate-500 uppercase mt-0.5">
-                    {selectedCalculationBatchId === 'all' ? 'ALL BATCHES COMBINED' : `BATCH: ${selectedCalculationBatchId}`}
+                  <p className="text-xs font-bold text-slate-500 uppercase mt-0.5 font-mono">
+                    {selectedCalculationBatchId === 'all' ? 'All Batches Combined' : `Batch: ${selectedCalculationBatchId}`}
                   </p>
                 </div>
 
@@ -977,24 +984,25 @@ export default function OverviewTab({
                   <button
                     type="button"
                     onClick={() => setEnableRatioAutoCalc(!enableRatioAutoCalc)}
-                    className="px-3 py-1.5 bg-slate-900 dark:bg-slate-100 text-slate-100 dark:text-slate-900 font-black text-xs uppercase tracking-wider cursor-pointer"
+                    className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-black text-xs uppercase tracking-wider rounded-xl cursor-pointer shadow-sm transition"
                   >
-                    STARTER MODE: {enableRatioAutoCalc ? 'AUTO-RATIO ON' : 'AUTO-RATIO OFF'}
+                    Starter Mode: {enableRatioAutoCalc ? 'Auto-Ratio ON' : 'Auto-Ratio OFF'}
                   </button>
                 </div>
               </div>
 
               {/* 1. STARTER FEEDING SECTION */}
               <div className="space-y-4">
-                <div className="flex justify-between items-center border-b border-amber-500/40 pb-1">
-                  <h3 className="text-sm font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
-                    1. STARTER FEEDING
+                <div className="flex justify-between items-center pb-1">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                    <span>🧪</span>
+                    <span>1. Starter Feeding</span>
                   </h3>
-                  <span className="text-xs font-bold text-slate-500">RAW WEIGHTS</span>
+                  <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Target Weights</span>
                 </div>
 
                 {calculations && calculations.summary.startersBreakdown && calculations.summary.startersBreakdown.length > 0 ? (
-                  <div className="space-y-6">
+                  <div className="space-y-4">
                     {calculations.summary.startersBreakdown.map((sb) => {
                       const activeStarterName = starterOverrides[sb.name] || sb.name;
                       const target = Math.ceil(sb.grams);
@@ -1045,21 +1053,20 @@ export default function OverviewTab({
                       }
 
                       return (
-                        <div key={profile.id} className="space-y-3 pb-4 border-b border-slate-300 dark:border-slate-800 last:border-0">
-                          <div className="text-base font-black uppercase text-slate-900 dark:text-slate-100 flex justify-between items-center">
-                            <span>🧪 {profile.name}</span>
-                            <span className="text-sm font-bold text-slate-500">TARGET: {totalTarget} g</span>
+                        <div key={profile.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-sm">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm font-black text-slate-900 dark:text-white">🧪 {profile.name}</span>
+                            <span className="text-xs font-mono font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+                              Target: {totalTarget} g
+                            </span>
                           </div>
 
-                          {/* RATIO SELECTION & STARTER WEIGHT CONTROLS */}
-                          <div className="space-y-2.5 p-3 border-2 border-amber-500/40 bg-amber-500/5">
-                            {/* TOP ROW: SEED IN JAR & LEFTOVER IN JAR */}
-                            <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-amber-500/20">
-                              {/* 1. SEED IN JAR */}
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">
-                                  🧪 1. SEED IN JAR:
-                                </span>
+                          {/* CONTROLS ROW */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            {/* SEED IN JAR */}
+                            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                              <span className="text-xs font-black text-slate-500">Seed in Jar:</span>
+                              <div className="flex items-center gap-1.5">
                                 <input
                                   type="number"
                                   value={getVal(availableStarterSeed, activeStarterName, 100)}
@@ -1079,17 +1086,16 @@ export default function OverviewTab({
                                       setAvailableStarterSeed(val);
                                     }
                                   }}
-                                  className="w-24 px-2 py-1 text-sm font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
-                                  placeholder="100"
+                                  className="w-20 px-2 py-1 text-xs font-mono font-black border rounded-lg border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
                                 />
-                                <span className="text-xs font-black uppercase text-slate-500">g</span>
+                                <span className="text-xs font-mono font-bold text-slate-400">g</span>
                               </div>
+                            </div>
 
-                              {/* 2. LEFTOVER IN JAR AFTER USE (RESERVE) */}
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">
-                                  🫙 2. LEFTOVER IN JAR (RESERVE):
-                                </span>
+                            {/* LEFTOVER RESERVE */}
+                            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                              <span className="text-xs font-black text-slate-500">Reserve Leftover:</span>
+                              <div className="flex items-center gap-1.5">
                                 <input
                                   type="number"
                                   value={getVal(starterReserve, activeStarterName, 100)}
@@ -1109,88 +1115,30 @@ export default function OverviewTab({
                                       setStarterReserve(val);
                                     }
                                   }}
-                                  className="w-24 px-2 py-1 text-sm font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
-                                  placeholder="100"
+                                  className="w-20 px-2 py-1 text-xs font-mono font-black border rounded-lg border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-center"
                                 />
-                                <span className="text-xs font-black uppercase text-slate-500">g</span>
+                                <span className="text-xs font-mono font-bold text-slate-400">g</span>
                               </div>
-
-                              <span className="text-[11px] font-extrabold text-slate-500 uppercase">
-                                {enableRatioAutoCalc ? '⚡ AUTO-RATIO MODE' : '⚖️ DIRECT SEED MODE'}
-                              </span>
                             </div>
-
-                            {/* BOTTOM ROW: RATIO SELECTOR (WHEN ON) */}
-                            {enableRatioAutoCalc ? (
-                              <div className="flex flex-wrap items-center gap-2 pt-1">
-                                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">FEEDING RATIO:</span>
-                                <div className="flex flex-wrap items-center gap-1">
-                                  {['1:1:1', '1:2:2', '1:3:3', '1:4:4', '1:5:5'].map((ratio) => (
-                                    <button
-                                      key={ratio}
-                                      type="button"
-                                      onClick={() => {
-                                        if (typeof starterPresetRatio === 'object' && starterPresetRatio !== null) {
-                                          setStarterPresetRatio({
-                                            ...starterPresetRatio,
-                                            [activeStarterName]: ratio
-                                          });
-                                        } else {
-                                          setStarterPresetRatio(ratio);
-                                        }
-                                      }}
-                                      className={`px-2.5 py-1 text-xs font-black border-2 transition cursor-pointer ${
-                                        currentPresetRatio === ratio
-                                          ? 'bg-amber-500 text-slate-950 border-amber-500'
-                                          : 'border-slate-900 dark:border-slate-100 text-slate-700 dark:text-slate-300'
-                                      }`}
-                                    >
-                                      {ratio}
-                                    </button>
-                                  ))}
-                                </div>
-                                <input
-                                  type="text"
-                                  value={currentPresetRatio}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    if (typeof starterPresetRatio === 'object' && starterPresetRatio !== null) {
-                                      setStarterPresetRatio({
-                                        ...starterPresetRatio,
-                                        [activeStarterName]: val
-                                      });
-                                    } else {
-                                      setStarterPresetRatio(val);
-                                    }
-                                  }}
-                                  className="w-20 px-2 py-1 text-xs font-mono font-black border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 text-center"
-                                  placeholder="1:2:2"
-                                />
-                              </div>
-                            ) : (
-                              <div className="pt-1 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase">
-                                🔒 AUTO-RATIO OFF: Direct Seed Feeding Active (Ratio locked. Water & Flour auto-calculated based on Seed in Jar).
-                              </div>
-                            )}
                           </div>
 
-                          {/* Raw Big Numbers Row */}
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left">
-                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100">
-                              <div className="text-[10px] font-black uppercase text-slate-500">SEED IN JAR</div>
-                              <div className="text-3xl font-black">{seedWeight} g</div>
+                          {/* STARTER INGREDIENTS METRICS GRID */}
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                            <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center">
+                              <span className="text-[10px] font-black uppercase text-slate-500 block">1. Seed</span>
+                              <div className="text-xl font-black font-mono text-slate-900 dark:text-white mt-0.5">{seedWeight} g</div>
                             </div>
-                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100">
-                              <div className="text-[10px] font-black uppercase text-slate-500">ADD WATER</div>
-                              <div className="text-3xl font-black">{waterWeight} g</div>
+                            <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center">
+                              <span className="text-[10px] font-black uppercase text-slate-500 block">2. Flour</span>
+                              <div className="text-xl font-black font-mono text-amber-600 dark:text-amber-400 mt-0.5">{flourWeight} g</div>
                             </div>
-                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100">
-                              <div className="text-[10px] font-black uppercase text-slate-500">ADD FLOUR</div>
-                              <div className="text-3xl font-black">{flourWeight} g</div>
+                            <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center">
+                              <span className="text-[10px] font-black uppercase text-slate-500 block">3. Water</span>
+                              <div className="text-xl font-black font-mono text-blue-600 dark:text-blue-400 mt-0.5">{waterWeight} g</div>
                             </div>
-                            <div className="p-3 border-2 border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-slate-100 dark:text-slate-900">
-                              <div className="text-[10px] font-black uppercase opacity-80">TOTAL YIELD</div>
-                              <div className="text-3xl font-black">{seedWeight + flourWeight + waterWeight} g</div>
+                            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
+                              <span className="text-[10px] font-black uppercase text-amber-700 dark:text-amber-300 block">Total Levain</span>
+                              <div className="text-xl font-black font-mono text-amber-600 dark:text-amber-400 mt-0.5">{seedWeight + flourWeight + waterWeight} g</div>
                             </div>
                           </div>
                         </div>
@@ -1198,21 +1146,24 @@ export default function OverviewTab({
                     })}
                   </div>
                 ) : (
-                  <div className="text-xs font-bold text-slate-400 uppercase">NO STARTER FEEDING REQUIRED</div>
+                  <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-mono text-slate-400 text-center uppercase">
+                    No starter feeding required for active batch.
+                  </div>
                 )}
               </div>
 
               {/* 2. BOWL MIXING & PORTIONS SECTION */}
-              <div className="space-y-6 pt-4 border-t-2 border-slate-900 dark:border-slate-100">
-                <div className="flex justify-between items-center border-b border-amber-500/40 pb-1">
-                  <h3 className="text-sm font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
-                    2. BOWL MIXING & PORTIONS
+              <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex justify-between items-center pb-1">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                    <span>🥣</span>
+                    <span>2. Bowl Mixing & Portions</span>
                   </h3>
-                  <span className="text-xs font-bold text-slate-500">SEQUENTIAL ORDER</span>
+                  <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">Sequential Order</span>
                 </div>
 
                 {calculations && calculations.productBreakdown && calculations.productBreakdown.length > 0 ? (
-                  <div className="space-y-8">
+                  <div className="space-y-4">
                     {(() => {
                       const groups = {};
                       calculations.productBreakdown.forEach((pb) => {
@@ -1302,59 +1253,61 @@ export default function OverviewTab({
                       const totalBatchWeight = group.flour + group.water + group.starter + group.salt + totalExtrasWeight;
 
                       return (
-                        <div key={idx} className="space-y-3 pb-6 border-b-2 border-slate-300 dark:border-slate-800 last:border-0">
+                        <div key={idx} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-sm">
                           {/* Batch Header */}
-                          <div className="flex justify-between items-baseline border-b-2 border-slate-900 dark:border-slate-100 pb-1">
-                            <span className="text-lg md:text-xl font-black uppercase">🥣 {group.productNames.join(" & ")}</span>
-                            <span className="text-xl md:text-2xl font-black">TOTAL BOWL: {Math.ceil(totalBatchWeight)} g</span>
+                          <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+                            <span className="text-base font-black text-slate-900 dark:text-white">🥣 {group.productNames.join(" & ")}</span>
+                            <span className="text-xs font-mono font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
+                              Total Bowl: {Math.ceil(totalBatchWeight)} g
+                            </span>
                           </div>
 
                           {/* Sequential Mixing List */}
-                          <div className="space-y-2 text-base">
-                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
-                              <span className="font-black text-slate-600 dark:text-slate-400">1. FLOUR</span>
-                              <span className="text-3xl font-black">{Math.ceil(group.flour)} g</span>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800/60">
+                              <span className="font-extrabold text-slate-500">1. FLOUR</span>
+                              <span className="text-lg font-black font-mono text-slate-900 dark:text-white">{Math.ceil(group.flour)} g</span>
                             </div>
 
                             {/* Flour Breakdown if multiple */}
                             {Object.keys(group.floursBreakdown).length > 1 && (
-                              <div className="pl-4 space-y-1 text-sm text-amber-600 dark:text-amber-400 font-bold">
+                              <div className="pl-4 space-y-1 text-xs text-amber-600 dark:text-amber-400 font-bold">
                                 {Object.entries(group.floursBreakdown).map(([fName, fGrams]) => (
                                   <div key={fName} className="flex justify-between">
                                     <span>↳ {fName.toUpperCase()}</span>
-                                    <span className="font-mono text-base font-black">{Math.ceil(fGrams)} g</span>
+                                    <span className="font-mono font-black">{Math.ceil(fGrams)} g</span>
                                   </div>
                                 ))}
                               </div>
                             )}
 
-                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
-                              <span className="font-black text-slate-600 dark:text-slate-400">2. WATER</span>
-                              <span className="text-3xl font-black">{Math.ceil(group.water)} g</span>
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800/60">
+                              <span className="font-extrabold text-slate-500">2. WATER</span>
+                              <span className="text-lg font-black font-mono text-blue-600 dark:text-blue-400">{Math.ceil(group.water)} g</span>
                             </div>
 
-                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
-                              <span className="font-black text-slate-600 dark:text-slate-400">3. STARTER</span>
-                              <span className="text-3xl font-black">{Math.ceil(group.starter)} g</span>
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800/60">
+                              <span className="font-extrabold text-slate-500">3. STARTER</span>
+                              <span className="text-lg font-black font-mono text-amber-600 dark:text-amber-400">{Math.ceil(group.starter)} g</span>
                             </div>
 
-                            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-800">
-                              <span className="font-black text-slate-600 dark:text-slate-400">4. SALT</span>
-                              <span className="text-3xl font-black">{Math.ceil(group.salt)} g</span>
+                            <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800/60">
+                              <span className="font-extrabold text-slate-500">4. SALT</span>
+                              <span className="text-lg font-black font-mono text-slate-900 dark:text-white">{Math.ceil(group.salt)} g</span>
                             </div>
 
                             {/* Extras if any */}
                             {Object.keys(group.extraIngredients).length > 0 && (
-                              <div className="space-y-1 py-1.5 border-b border-slate-200 dark:border-slate-800">
+                              <div className="space-y-1 py-1.5 border-b border-slate-100 dark:border-slate-800/60">
                                 <div className="flex justify-between items-center">
-                                  <span className="font-black text-purple-600 dark:text-purple-400">5. EXTRAS</span>
-                                  <span className="text-3xl font-black">{Math.ceil(totalExtrasWeight)} g</span>
+                                  <span className="font-extrabold text-purple-600 dark:text-purple-400">5. EXTRAS</span>
+                                  <span className="text-lg font-black font-mono text-purple-600 dark:text-purple-400">{Math.ceil(totalExtrasWeight)} g</span>
                                 </div>
-                                <div className="pl-4 space-y-1 text-sm text-purple-600 dark:text-purple-400 font-bold">
+                                <div className="pl-4 space-y-1 text-xs text-purple-600 dark:text-purple-400 font-bold">
                                   {Object.entries(group.extraIngredients).map(([extName, extGrams]) => (
                                     <div key={extName} className="flex justify-between">
                                       <span>↳ {extName.toUpperCase()}</span>
-                                      <span className="font-mono text-base font-black">{Math.ceil(extGrams)} g</span>
+                                      <span className="font-mono font-black">{Math.ceil(extGrams)} g</span>
                                     </div>
                                   ))}
                                 </div>
@@ -1362,13 +1315,13 @@ export default function OverviewTab({
                             )}
                           </div>
 
-                          {/* Portioning Weights */}
-                          <div className="mt-4 p-4 border-2 border-slate-900 dark:border-slate-100 bg-slate-100 dark:bg-slate-900">
-                            <span className="text-xs font-black uppercase block text-slate-500 mb-2">⚖️ DIVIDE & PORTION ON SCALE:</span>
+                          {/* Portioning Weights Callout */}
+                          <div className="mt-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                            <span className="text-[10px] font-black uppercase block text-slate-400 mb-2">⚖️ Scale Portioning Target:</span>
                             {group.variants.map((v, vIdx) => (
-                              <div key={vIdx} className="flex flex-col sm:flex-row sm:items-center justify-between text-base font-black gap-1">
-                                <span>{v.productName.toUpperCase()} ({v.quantity} UNITS @ {v.size}):</span>
-                                <span className="text-xl md:text-2xl font-mono text-emerald-600 dark:text-emerald-400 font-black">
+                              <div key={vIdx} className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-black gap-1">
+                                <span className="text-slate-700 dark:text-slate-300">{v.productName.toUpperCase()} ({v.quantity} UNITS @ {v.size}):</span>
+                                <span className="text-base font-mono text-emerald-600 dark:text-emerald-400 font-black">
                                   {Math.ceil(v.singleDoughWeight)} g EACH
                                 </span>
                               </div>
@@ -1379,7 +1332,9 @@ export default function OverviewTab({
                     })}
                   </div>
                 ) : (
-                  <div className="text-xs font-bold text-slate-400 uppercase">NO BOWL MIXING DATA</div>
+                  <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-mono text-slate-400 text-center uppercase">
+                    No bowl mixing data available.
+                  </div>
                 )}
               </div>
             </div>
@@ -1388,24 +1343,17 @@ export default function OverviewTab({
             <>
               {/* Baker's Financial Margin & Costing Panel */}
               {calculations && (
-                <div className="glass-panel rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 shadow-sm space-y-3 p-4">
+                <div className="rounded-3xl border border-slate-800 bg-slate-900/90 shadow-xl p-4 backdrop-blur-xl space-y-3">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-base">💰</span>
                       <div>
-                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">
-                          {t('financialPerformanceTitle', { defaultValue: "Baker's Financial Performance" })}
+                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-100">
+                          {t('financialPerformanceTitle', { defaultValue: "Batch Financials" })}
                         </h4>
-                        {!showOverviewFinancials && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-bold">
-                            € {calculateBatchRevenue().toFixed(2)} {t('grossSales', { defaultValue: 'gross sales' })} | {t('projectedProfit', { defaultValue: 'net profit' })}: <strong className="text-emerald-600 dark:text-emerald-400 font-black">€ {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}</strong>
-                          </p>
-                        )}
-                        {showOverviewFinancials && (
-                          <p className="text-xs text-slate-400 mt-0.5">
-                            {t('financialPerformanceDesc', { defaultValue: "Projected batch profitability, dynamic margin calculations, and ingredient unit costing." })}
-                          </p>
-                        )}
+                        <p className="text-xs text-slate-400 mt-0.5 font-mono">
+                          Sales: <strong className="text-white">€{calculateBatchRevenue().toFixed(2)}</strong> | Profit: <strong className="text-emerald-400 font-black">€{(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}</strong>
+                        </p>
                       </div>
                     </div>
 
@@ -1416,9 +1364,9 @@ export default function OverviewTab({
                         const profit = revenue - cost;
                         const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
                         return (
-                          <div className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-black flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-                            {margin.toFixed(1)}% {t('marginBadge', { defaultValue: 'Margin' })}
+                          <div className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-mono font-black flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            {margin.toFixed(1)}% Margin
                           </div>
                         );
                       })()}
@@ -1426,61 +1374,34 @@ export default function OverviewTab({
                       <button
                         type="button"
                         onClick={() => setShowOverviewFinancials(!showOverviewFinancials)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 text-xs font-extrabold text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                        className="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-slate-300 transition cursor-pointer"
                       >
-                        {showOverviewFinancials ? t('hideDetails', { defaultValue: 'Hide details' }) : t('showDetails', { defaultValue: 'Show details' })}
+                        {showOverviewFinancials ? 'Hide Details' : 'Show Details'}
                       </button>
                     </div>
                   </div>
 
                   {showOverviewFinancials && (
-                    <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-850 animate-rise">
+                    <div className="space-y-3 pt-3 border-t border-slate-800 animate-rise">
                       <div className="grid grid-cols-3 gap-3">
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                          <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('grossSales', { defaultValue: 'Gross Sales' })}</span>
-                          <span className="text-2xl md:text-3xl font-black text-slate-800 dark:text-slate-100 mt-1 block font-mono">
-                            € {calculateBatchRevenue().toFixed(2)}
+                        <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center">
+                          <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 block">{t('grossSales', { defaultValue: 'Gross Sales' })}</span>
+                          <span className="text-xl md:text-2xl font-black text-white mt-1 block font-mono">
+                            €{calculateBatchRevenue().toFixed(2)}
                           </span>
                         </div>
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                          <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('ingredientCost', { defaultValue: 'Ingredient Cost' })}</span>
-                          <span className="text-2xl md:text-3xl font-black text-rose-500 mt-1 block font-mono">
-                            - € {calculateBatchCost().toFixed(2)}
+                        <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center">
+                          <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 block">{t('ingredientCost', { defaultValue: 'Ingredient Cost' })}</span>
+                          <span className="text-xl md:text-2xl font-black text-rose-400 mt-1 block font-mono">
+                            - €{calculateBatchCost().toFixed(2)}
                           </span>
                         </div>
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60 text-center">
-                          <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400 block">{t('projectedProfit', { defaultValue: 'Projected Net Profit' })}</span>
-                          <span className="text-2xl md:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block font-mono">
-                            € {(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}
+                        <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center">
+                          <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 block">{t('projectedProfit', { defaultValue: 'Projected Net Profit' })}</span>
+                          <span className="text-xl md:text-2xl font-black text-emerald-400 mt-1 block font-mono">
+                            €{(calculateBatchRevenue() - calculateBatchCost()).toFixed(2)}
                           </span>
                         </div>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-150 dark:border-slate-800/40">
-                        <button
-                          type="button"
-                          onClick={() => setShowMarginBreakdown(!showMarginBreakdown)}
-                          className="w-full flex items-center justify-between text-xs font-extrabold text-slate-500 hover:text-amber-600 transition"
-                        >
-                          <span>📋 {t('costBreakdownDetails', { defaultValue: 'Ingredient Cost Breakdown' })}</span>
-                          <span>{showMarginBreakdown ? '▲' : '▼'}</span>
-                        </button>
-
-                        {showMarginBreakdown && (
-                          <div className="mt-2.5 space-y-2 bg-slate-950/10 dark:bg-slate-950/40 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/50 max-h-48 overflow-y-auto">
-                            {getBatchCostItems().map((item, idx) => (
-                              <div key={idx} className="flex justify-between items-center text-xs pb-1.5 border-b border-slate-100 dark:border-slate-850 last:border-0 last:pb-0">
-                                <div className="flex flex-col">
-                                  <span className="font-semibold text-slate-700 dark:text-slate-300">{item.name}</span>
-                                  <span className="text-[10px] text-slate-400 font-mono">{(item.weightGrams >= 1000 ? `${(Math.ceil(item.weightGrams) / 1000).toFixed(3)} kg` : `${Math.ceil(item.weightGrams)} g`)} @ € {item.unitCost.toFixed(2)}/kg</span>
-                                </div>
-                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                                  € {item.totalCost.toFixed(2)}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
                       </div>
                     </div>
                   )}
@@ -1559,13 +1480,8 @@ export default function OverviewTab({
                           <span className="text-xl">🧪</span>
                           <div>
                             <h4 className="text-sm font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                              {isProMode ? profile.name : `${profile.name} Feeding Assistant`}
+                              {profile.name}
                             </h4>
-                            {!isProMode && (
-                              <p className="text-xs text-slate-400">
-                                {t('starterFeedingDesc', { defaultValue: 'Calculate exact proportions to scale up your starter seed to the required weight tonight.' })}
-                              </p>
-                            )}
                           </div>
                         </div>
 
@@ -1662,11 +1578,6 @@ export default function OverviewTab({
                           </div>
                         </div>
 
-                        {!enableRatioAutoCalc && !isProMode && (
-                          <div className="text-xs text-slate-500 dark:text-slate-400 italic bg-slate-500/5 p-2 rounded-xl border border-slate-500/10 text-center">
-                            💡 Ratio selection disabled when Auto-Ratio is OFF. Enter your inactive starter seed weight below, and the system will tell you the exact flour & water needed to reach your total batch target.
-                          </div>
-                        )}
                       </div>
 
                       {/* Seed & Reserve Inputs */}
@@ -2408,130 +2319,11 @@ export default function OverviewTab({
                           </p>
                         )}
                       </div>
- 
-
-
-                    {/* Batch Linked Orders Table */}
-                    <div className="glass-panel rounded-2xl border border-slate-200/50 dark:border-slate-800/50 overflow-hidden shadow-sm">
-                      <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/40 border-b border-slate-200/50 dark:border-slate-800/50">
-                        <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
-                          {t('linkedOrdersAndPacking', { defaultValue: 'Linked Orders & Packing Checklist' })}
-                        </span>
-                        <button
-                          onClick={() => clearChecklistForBatch(`${b.id}-order`)}
-                          className="text-[9px] font-extrabold text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 transition"
-                        >
-                          🧹 {t('clearPackingChecklist', { defaultValue: 'Clear Checklist' })}
-                        </button>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
-                          <thead>
-                            <tr className="bg-slate-100 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800/50">
-                              <th className="p-3">{t('orderInfo', { defaultValue: 'Order' })}</th>
-                              <th className="p-3">{t('customer', { defaultValue: 'Customer' })}</th>
-                              <th className="p-3">{t('items', { defaultValue: 'Items' })}</th>
-                              <th className="p-3 text-right">{t('actions', { defaultValue: 'Actions' })}</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/40">
-                            {batchOrders.length === 0 ? (
-                              <tr>
-                                <td colSpan={4} className="p-8 text-center text-slate-400 text-xs font-semibold">
-                                  {t('noOrdersInBatch', { defaultValue: 'No orders linked to this batch.' })}
-                                </td>
-                              </tr>
-                            ) : (
-                              batchOrders.map((o) => (
-                                <tr key={o.id} className="hover:bg-slate-200/20 dark:hover:bg-slate-900/10 transition">
-                                  <td className="p-3 font-mono">
-                                    <span className="font-bold text-slate-800 dark:text-slate-100">#{o.id.slice(0, 8).toUpperCase()}</span>
-                                    <span className="text-[9px] text-slate-500 block mt-0.5">{new Date(o.createdAt).toLocaleDateString()}</span>
-                                    {o.pickupSlot && (
-                                      <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 block mt-1">
-                                        🕒 {formatSlotLabel(o.pickupSlot)}
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td className="p-3">
-                                    <span className="font-bold text-slate-800 dark:text-slate-100 block">{o.user.name}</span>
-                                    <span className="text-[9px] text-slate-500 block mt-0.5">{o.user.email}</span>
-                                    {o.user.phone && (
-                                      <span className="text-[8px] font-mono text-slate-400 block mt-0.5">📱 {o.user.phone}</span>
-                                    )}
-                                  </td>
-                                  <td className="p-3">
-                                    <div className="space-y-1">
-                                      {o.items.map((item) => {
-                                        const checkKey = `${b.id}-order-${o.id}-${item.id}`;
-                                        const isChecked = !!kitchenChecklist[checkKey];
-                                        return (
-                                          <div
-                                            key={item.id}
-                                            onClick={() => toggleChecklist(checkKey)}
-                                            className={`flex items-center gap-2 py-1 px-2 rounded cursor-pointer select-none transition ${isChecked ? 'bg-emerald-500/5 dark:bg-emerald-500/10 text-slate-400 dark:text-slate-500 line-through opacity-60' : 'hover:bg-slate-100 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'}`}
-                                          >
-                                            <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center text-[8px] transition flex-shrink-0 ${isChecked ? 'bg-emerald-500 border-emerald-500 text-white font-black' : 'border-slate-300 dark:border-slate-700 text-transparent'}`}>
-                                              ✓
-                                            </div>
-                                            <span className="text-[10px] font-semibold">
-                                              {item.productVariant.product.name} ({item.productVariant.size}) x <strong className="text-bakery-600 dark:text-bakery-400 font-extrabold">{item.quantity}</strong>
-                                            </span>
-                                          </div>
-                                        );
-                                      })}
-                                    </div>
-                                  </td>
-                                  <td className="p-3">
-                                    <div className="flex items-center justify-end gap-1.5">
-                                      <button
-                                        onClick={() => {
-                                          setRescheduleOrder(o);
-                                          setRescheduleDate(o.pickupSlot);
-                                          setShowRescheduleModal(true);
-                                        }}
-                                        className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-400 hover:text-bakery-500 transition"
-                                        title={t('reschedule', { defaultValue: 'Reschedule Order' })}
-                                      >
-                                        <Settings size={13} />
-                                      </button>
-                                      <button
-                                        onClick={() => handleUnbatchOrder(o.id)}
-                                        className="px-1.5 py-0.5 text-[9px] font-bold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 bg-red-500/5 hover:bg-red-500/10 rounded border border-red-500/10 transition"
-                                        title={t('unbatchOrder', { defaultValue: 'Unbatch Order' })}
-                                      >
-                                        Unbatch
-                                      </button>
-                                      <button
-                                        onClick={() => handleDeleteOrder(o.id)}
-                                        className="px-1.5 py-0.5 text-[9px] font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 bg-rose-500/5 hover:bg-rose-500/10 rounded border border-rose-500/10 transition"
-                                        title={t('cancelOrder', { defaultValue: 'Cancel Order' })}
-                                      >
-                                        Cancel
-                                      </button>
-                                      <button
-                                        onClick={() => setWhatsappOrder(o)}
-                                        className="p-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded transition flex items-center justify-center shadow shadow-emerald-500/10"
-                                        title="WhatsApp Notify"
-                                      >
-                                        <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
-                                          <path d="M17.472 14.382c-.022-.08-.124-.184-.245-.244-.12-.06-1.08-.534-1.246-.593-.166-.06-.286-.09-.406.09-.12.18-.46.593-.564.712-.1.12-.2.13-.36.07-.16-.06-.68-.25-1.29-.8-1.15-1.02-1.92-2.28-2.15-2.67-.22-.39-.02-.6.18-.79.18-.18.4-.41.56-.62.16-.2.22-.34.33-.56.11-.22.06-.41-.03-.56-.08-.15-.71-1.72-1.03-2.48-.3-.72-.6-1.11-.8-1.11H8.08c-.24 0-.45.09-.62.27-.18.18-.68.66-.68 1.62s.48 1.88.55 2c.07.08 1.52 2.33 3.69 3.3.52.23.93.37 1.25.48.52.16 1 .14 1.37.08.41-.06 1.24-.5 1.42-1 .18-.5.18-.93.13-1-.05-.07-.18-.11-.36-.17zm2.14-11.75C17.15 1.01 14.21 0 11.18 0 5.03 0 .03 5.03.03 11.18c0 1.97.51 3.9 1.5 5.6L0 24l7.4-1.94c1.64.9 3.47 1.37 5.34 1.37 6.15 0 11.15-5.03 11.15-11.18 0-2.98-1.16-5.79-3.28-7.82zM12.4 21.64c-1.68 0-3.32-.45-4.75-1.3 l-.34-.2-4.4 1.15 1.18-4.28-.22-.35c-.93-1.48-1.42-3.2-1.42-4.98 0-5.1 4.14-9.24 9.25-9.24 2.48 0 4.8.97 6.55 2.73 1.76 1.76 2.73 4.1 2.73 6.55-.02 5.1-4.16 9.23-9.27 9.23z" />
-                                        </svg>
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
                     </div>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
+                  );
+                })()}
+              </div>
+            )}
 
           {/* Automated Grocery Shopping List Sheet */}
           {(() => {
@@ -2608,6 +2400,170 @@ export default function OverviewTab({
           )}
         </div>
       </div>
+
+      {/* Customer Item Breakdown & Packing Checklist for Selected Batch */}
+      {(() => {
+        const selectedBatch = selectedCalculationBatchId !== 'all'
+          ? batches?.find(b => b.id === selectedCalculationBatchId)
+          : (batches?.find(b => b.status === 'in_progress' || b.status === 'planned') || batches?.[0]);
+
+        const displayOrders = selectedBatch
+          ? (orders || []).filter(o => o.batchId === selectedBatch.id)
+          : (orders || []).filter(o => !o.batchId && (o.status === 'CONFIRMED' || o.status === 'IN_PRODUCTION' || o.status === 'READY_FOR_PICKUP'));
+
+        return (
+          <div className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800/80 shadow-lg space-y-4 no-print mt-8 animate-rise">
+            <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-200/60 dark:border-slate-800/60">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">👥</span>
+                <div>
+                  <h3 className="text-sm md:text-base font-black uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                    <span>
+                      {selectedBatch
+                        ? `Clients for Batch #${selectedBatch.id.slice(0, 6).toUpperCase()} (${new Date(selectedBatch.date).toLocaleDateString()})`
+                        : 'Active Queue Clients'
+                      }
+                    </span>
+                    <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-bakery-500/10 text-bakery-600 dark:text-bakery-400 font-mono">
+                      {displayOrders.length} {t('clientsLabel', { defaultValue: 'clients' })}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                    {t('customerItemsBreakdownDesc', { defaultValue: 'List of clients for this batch and the items each user has.' })}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => clearChecklistForBatch(`${selectedCalculationBatchId}-order`)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  🧹 {t('clearPackingChecklist', { defaultValue: 'Clear Checklist' })}
+                </button>
+              </div>
+            </div>
+
+            {/* Orders Table */}
+            <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800/80">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-100/80 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
+                    <th className="p-3.5">{t('orderInfo', { defaultValue: 'Order & Slot' })}</th>
+                    <th className="p-3.5">{t('customer', { defaultValue: 'Customer Details' })}</th>
+                    <th className="p-3.5">{t('items', { defaultValue: 'Ordered Items ("Which Person Has Which Item")' })}</th>
+                    <th className="p-3.5 text-right">{t('actions', { defaultValue: 'Actions' })}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white/40 dark:bg-slate-950/20">
+                  {displayOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="p-8 text-center text-slate-400 text-xs font-semibold">
+                        {t('noOrdersInBatch', { defaultValue: 'No orders linked to this batch selection.' })}
+                      </td>
+                    </tr>
+                  ) : (
+                    displayOrders.map((o) => (
+                      <tr key={o.id} className="hover:bg-slate-100/50 dark:hover:bg-slate-900/40 transition">
+                        {/* Order & Slot */}
+                        <td className="p-3.5 font-mono align-top">
+                          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs block">#{o.id.slice(0, 8).toUpperCase()}</span>
+                          <span className="text-[10px] text-slate-500 block mt-0.5">{new Date(o.createdAt).toLocaleDateString()}</span>
+                          {o.pickupSlot && (
+                            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 block mt-1.5 bg-amber-500/10 px-2 py-0.5 rounded-md w-fit">
+                              🕒 {formatSlotLabel(o.pickupSlot)}
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Customer Info */}
+                        <td className="p-3.5 align-top">
+                          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs block">{o.user?.name || 'Guest'}</span>
+                          <span className="text-[10px] text-slate-500 block mt-0.5 font-mono">{o.user?.email}</span>
+                          {o.user?.phone && (
+                            <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 block mt-0.5 font-bold">📱 {o.user.phone}</span>
+                          )}
+                        </td>
+
+                        {/* Items breakdown per person */}
+                        <td className="p-3.5 align-top">
+                          <div className="space-y-1.5">
+                            {o.items?.map((item) => {
+                              const checkKey = `${selectedCalculationBatchId}-order-${o.id}-${item.id}`;
+                              const isChecked = !!kitchenChecklist[checkKey];
+                              return (
+                                <div
+                                  key={item.id}
+                                  onClick={() => toggleChecklist(checkKey)}
+                                  className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl cursor-pointer select-none transition ${
+                                    isChecked
+                                      ? 'bg-emerald-500/10 text-slate-400 dark:text-slate-500 line-through opacity-70 border border-emerald-500/20'
+                                      : 'bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/50 dark:border-slate-800/50'
+                                  }`}
+                                >
+                                  <div className={`w-4 h-4 rounded-md border flex items-center justify-center text-[10px] transition flex-shrink-0 ${
+                                    isChecked ? 'bg-emerald-500 border-emerald-500 text-white font-black' : 'border-slate-300 dark:border-slate-700 text-transparent'
+                                  }`}>
+                                    ✓
+                                  </div>
+                                  <span className="text-xs font-bold">
+                                    {item.productVariant?.product?.name || 'Product'} ({item.productVariant?.size || 'Standard'}) x <strong className="text-bakery-600 dark:text-bakery-400 font-black text-sm">{item.quantity}</strong>
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </td>
+
+                        {/* Actions */}
+                        <td className="p-3.5 align-top text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => {
+                                setRescheduleOrder(o);
+                                setRescheduleDate(o.pickupSlot);
+                                setShowRescheduleModal(true);
+                              }}
+                              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-bakery-500 transition"
+                              title={t('reschedule', { defaultValue: 'Reschedule Order' })}
+                            >
+                              <Settings size={14} />
+                            </button>
+                            <button
+                              onClick={() => handleUnbatchOrder(o.id)}
+                              className="px-2 py-1 text-[10px] font-bold text-red-600 hover:text-red-700 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 rounded-lg transition"
+                              title={t('unbatchOrder', { defaultValue: 'Unbatch Order' })}
+                            >
+                              Unbatch
+                            </button>
+                            <button
+                              onClick={() => handleDeleteOrder(o.id)}
+                              className="px-2 py-1 text-[10px] font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 rounded-lg transition"
+                              title={t('cancelOrder', { defaultValue: 'Cancel Order' })}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              onClick={() => setWhatsappOrder(o)}
+                              className="p-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition flex items-center justify-center shadow-sm shadow-emerald-500/20"
+                              title="WhatsApp Notify"
+                            >
+                              <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                                <path d="M17.472 14.382c-.022-.08-.124-.184-.245-.244-.12-.06-1.08-.534-1.246-.593-.166-.06-.286-.09-.406.09-.12.18-.46.593-.564.712-.1.12-.2.13-.36.07-.16-.06-.68-.25-1.29-.8-1.15-1.02-1.92-2.28-2.15-2.67-.22-.39-.02-.6.18-.79.18-.18.4-.41.56-.62.16-.2.22-.34.33-.56.11-.22.06-.41-.03-.56-.08-.15-.71-1.72-1.03-2.48-.3-.72-.6-1.11-.8-1.11H8.08c-.24 0-.45.09-.62.27-.18.18-.68.66-.68 1.62s.48 1.88.55 2c.07.08 1.52 2.33 3.69 3.3.52.23.93.37 1.25.48.52.16 1 .14 1.37.08.41-.06 1.24-.5 1.42-1 .18-.5.18-.93.13-1-.05-.07-.18-.11-.36-.17zm2.14-11.75C17.15 1.01 14.21 0 11.18 0 5.03 0 .03 5.03.03 11.18c0 1.97.51 3.9 1.5 5.6L0 24l7.4-1.94c1.64.9 3.47 1.37 5.34 1.37 6.15 0 11.15-5.03 11.15-11.18 0-2.98-1.16-5.79-3.28-7.82zM12.4 21.64c-1.68 0-3.32-.45-4.75-1.3 l-.34-.2-4.4 1.15 1.18-4.28-.22-.35c-.93-1.48-1.42-3.2-1.42-4.98 0-5.1 4.14-9.24 9.25-9.24 2.48 0 4.8.97 6.55 2.73 1.76 1.76 2.73 4.1 2.73 6.55-.02 5.1-4.16 9.23-9.27 9.23z" />
+                              </svg>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
       </>
     )}
     </div>

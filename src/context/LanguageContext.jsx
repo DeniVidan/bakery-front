@@ -1148,7 +1148,7 @@ export const LanguageProvider = ({ children }) => {
   // Sleek selector UI component
   const LanguageSwitcher = () => {
     return (
-      <div className="flex items-center gap-1 p-1 bg-white/20 dark:bg-slate-900/30 backdrop-blur-md rounded-xl border border-slate-200/50 dark:border-slate-800/50 shadow-sm no-print">
+      <div className="flex items-center justify-center gap-1 p-1 bg-slate-900/80 backdrop-blur-md rounded-xl border border-slate-800 shadow-sm no-print">
         {[
           { code: 'en', flag: '🇬🇧', label: 'EN' },
           { code: 'hr', flag: '🇭🇷', label: 'HR' },
@@ -1157,10 +1157,10 @@ export const LanguageProvider = ({ children }) => {
           <button
             key={l.code}
             onClick={() => setLanguage(l.code)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black tracking-wider transition ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-black tracking-wider transition cursor-pointer ${
               currentLanguage === l.code
-                ? 'bg-bakery-500 text-white shadow shadow-bakery-500/20'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+                ? 'bg-amber-500 text-white shadow-sm'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-white'
             }`}
           >
             <span>{l.flag}</span>

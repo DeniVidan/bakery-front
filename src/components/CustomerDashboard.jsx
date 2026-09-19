@@ -569,13 +569,13 @@ export default function CustomerDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-tr from-amber-50/50 via-slate-100 to-amber-100/30 dark:from-slate-950 dark:via-slate-900 dark:to-bakery-950/20">
+    <div className="min-h-screen bg-[#f5f2eb] dark:bg-slate-950">
       {/* Header bar */}
-      <header className="sticky top-0 z-40 glass-panel border-b px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-[#f5f2eb]/95 px-3 py-3 backdrop-blur-xl sm:px-6 lg:px-8 dark:border-slate-800 dark:bg-slate-950/95">
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="text-2xl sm:text-3xl">🍞</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-2xl">🍞</span>
           <div>
-            <h1 className="text-sm sm:text-lg lg:text-xl font-extrabold tracking-tight text-bakery-800 dark:text-bakery-400">
+            <h1 className="text-sm sm:text-lg lg:text-xl font-black tracking-tight text-slate-950 dark:text-white">
               {t('laPetiteFarine')}
             </h1>
             <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 hidden xs:block">{t('artisanMicrobakery', { defaultValue: 'Artisan Microbakery' })}</p>
@@ -585,7 +585,7 @@ export default function CustomerDashboard() {
         <div className="flex items-center gap-2 sm:gap-4">
           <LanguageSwitcher />
           
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-bakery-100 dark:bg-bakery-900/30 border border-bakery-200 dark:border-bakery-800/40">
+          <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900">
             <User size={13} className="text-bakery-600 dark:text-bakery-400" />
             <span className="text-xs font-semibold text-bakery-800 dark:text-bakery-300 hidden sm:inline">
               {user?.name}
@@ -607,14 +607,14 @@ export default function CustomerDashboard() {
 
       <main className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 ${cart.length > 0 ? 'pb-32 lg:pb-8' : ''}`}>
         {/* Navigation tabs */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap gap-1.5 sm:gap-2">
             <button
               onClick={() => setActiveTab('menu')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition duration-200 ${
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition duration-200 sm:px-4 sm:text-sm ${
                 activeTab === 'menu'
-                  ? 'bg-bakery-500 text-white shadow-md shadow-bakery-500/10'
-                  : 'hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 bg-white/40 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-850'
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >
               <Utensils size={14} className="sm:w-4 sm:h-4" />
@@ -624,8 +624,8 @@ export default function CustomerDashboard() {
               onClick={() => setActiveTab('orders')}
               className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition duration-200 relative ${
                 activeTab === 'orders'
-                  ? 'bg-bakery-500 text-white shadow-md shadow-bakery-500/10'
-                  : 'hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 bg-white/40 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-850'
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >
               <History size={14} className="sm:w-4 sm:h-4" />
@@ -640,8 +640,8 @@ export default function CustomerDashboard() {
               onClick={() => setActiveTab('profile')}
               className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition duration-200 relative ${
                 activeTab === 'profile'
-                  ? 'bg-bakery-500 text-white shadow-md shadow-bakery-500/10'
-                  : 'hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 bg-white/40 dark:bg-slate-900/40 border border-slate-200/50 dark:border-slate-850'
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >
               <User size={14} className="sm:w-4 sm:h-4" />
@@ -654,7 +654,7 @@ export default function CustomerDashboard() {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/60 w-fit self-start md:self-auto">
+          <div className="flex w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 sm:text-xs md:self-auto">
             <Sunset size={14} className="text-bakery-500 animate-pulse" />
             {t('bakingNextMonday', { defaultValue: 'Baking next: Monday Morning' })}
           </div>
@@ -675,7 +675,7 @@ export default function CustomerDashboard() {
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-bakery-500"></div>
                 </div>
               ) : !menu || menu.products.length === 0 ? (
-                <div className="glass-card rounded-2xl p-12 text-center text-slate-500">
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900">
                   <ShoppingBag size={48} className="mx-auto text-slate-400 mb-4" />
                   <p className="font-semibold">{t('menuNotPublished', { defaultValue: "The bakers haven't published this week's menu yet." })}</p>
                   <p className="text-xs">{t('checkBackSoonLoaves', { defaultValue: 'Check back soon for freshly rolled loaves!' })}</p>
@@ -685,7 +685,7 @@ export default function CustomerDashboard() {
                   {menu.products.map((product) => (
                     <div 
                       key={product.id} 
-                      className="glass-card rounded-2xl p-6 flex flex-col justify-between hover:shadow-lg hover:border-bakery-300 dark:hover:border-bakery-800/40 transition duration-300 animate-rise"
+                      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 animate-rise"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -704,7 +704,7 @@ export default function CustomerDashboard() {
                             <button
                               key={v.id}
                               onClick={() => addToCart(product, v)}
-                              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-bakery-50/50 dark:bg-bakery-950/20 hover:bg-bakery-500 hover:text-white transition group border border-bakery-100 dark:border-bakery-900/10 text-left text-xs"
+                              className="group flex w-full items-center justify-between rounded-xl border border-amber-200/70 bg-amber-50/60 px-3 py-2 text-left text-xs transition hover:bg-amber-500 hover:text-white dark:border-amber-900/30 dark:bg-amber-950/20"
                             >
                               <div className="font-medium text-slate-700 dark:text-slate-300 group-hover:text-white">
                                 {v.size}
@@ -725,7 +725,7 @@ export default function CustomerDashboard() {
 
             {/* Shopping Cart Drawer */}
             <div id="shopping-basket-drawer" className="lg:col-span-1">
-              <div className={`sticky top-20 glass-panel rounded-3xl p-6 border transition-all duration-700 shadow-xl ${
+              <div className={`sticky top-20 rounded-3xl bg-white p-6 border transition-all duration-700 shadow-sm dark:bg-slate-900 ${
                 flashBasket 
                   ? 'ring-4 ring-bakery-500 ring-offset-2 dark:ring-offset-slate-950 scale-[1.02] border-bakery-500 shadow-bakery-500/20' 
                   : 'border-slate-200 dark:border-slate-800/40'
@@ -953,7 +953,7 @@ export default function CustomerDashboard() {
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-bakery-500"></div>
               </div>
             ) : orders.length === 0 ? (
-              <div className="glass-card rounded-2xl p-12 text-center text-slate-500">
+              <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900">
                 <Clock size={48} className="mx-auto text-slate-400 mb-4" />
                 <p className="font-semibold">{t('noOrdersPlaced')}</p>
                 <p className="text-xs">{t('noOrdersPlacedDesc', { defaultValue: 'Once you request bread, progress will be live-tracked here!' })}</p>
@@ -971,7 +971,7 @@ export default function CustomerDashboard() {
                   return (
                     <div 
                       key={order.id} 
-                      className="glass-card rounded-2xl p-6 border border-slate-200 dark:border-slate-800/40 relative"
+                      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 relative"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/60 pb-4 mb-6">
                         <div>
@@ -1000,7 +1000,7 @@ export default function CustomerDashboard() {
                           {/* Progress Line */}
                           <div className="absolute top-1/2 left-0 right-0 h-1 bg-slate-200 dark:bg-slate-800 -translate-y-1/2 z-0 rounded-full">
                             <div 
-                              className="h-full bg-bakery-500 transition-all duration-500" 
+                              className="h-full bg-amber-500 transition-all duration-500"
                               style={{ width: `${((step - 1) / 4) * 100}%` }}
                             />
                           </div>
@@ -1021,13 +1021,13 @@ export default function CustomerDashboard() {
                                 <div key={idx} className="flex flex-col items-center">
                                   <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
                                     isActive 
-                                      ? 'bg-bakery-500 text-white ring-4 ring-bakery-100 dark:ring-bakery-950/40' 
+                                      ? 'bg-amber-500 text-white ring-4 ring-amber-100 dark:ring-amber-950/40'
                                       : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
                                   }`}>
                                     <Icon size={14} />
                                   </div>
                                   <span className={`text-[9px] sm:text-[10px] font-extrabold mt-1.5 text-center max-w-[64px] sm:max-w-none leading-tight ${
-                                    isActive ? 'text-bakery-600 dark:text-bakery-400' : 'text-slate-400'
+                                    isActive ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'
                                   }`}>
                                     {s.label}
                                   </span>
@@ -1039,7 +1039,7 @@ export default function CustomerDashboard() {
                       </div>
 
                       {/* Details of items ordered */}
-                      <div className="bg-slate-50 dark:bg-slate-900/30 rounded-xl p-4">
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
                         <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-2">{t('orderDetailsCount', { defaultValue: 'Order Details ({count} items)', count: itemsCount })}</span>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {order.items.map((item) => (
@@ -1078,7 +1078,7 @@ export default function CustomerDashboard() {
             {/* Left side: Profile details & Loyalty Card */}
             <div className="lg:col-span-1 space-y-6">
               {/* Contact details */}
-              <div className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800/40 shadow-xl space-y-4">
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
                 <h2 className="text-md font-bold text-slate-800 dark:text-slate-200 pb-2 border-b border-slate-200 dark:border-slate-800">
                   {t('myProfileDetails', { defaultValue: 'My Profile Details' })}
                 </h2>
@@ -1150,7 +1150,7 @@ export default function CustomerDashboard() {
               </div>
 
               {/* Loyalty Stamp Card */}
-              <div className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800/40 shadow-xl space-y-4 bg-gradient-to-br from-amber-500/5 via-transparent to-amber-700/5">
+              <div className="rounded-3xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm space-y-4 dark:border-amber-900/40 dark:bg-amber-950/10">
                 <div className="flex items-center gap-2">
                   <span className="text-2xl">🏆</span>
                   <div>
@@ -1219,7 +1219,7 @@ export default function CustomerDashboard() {
                   { label: t('freeRedeemed', { defaultValue: 'Redeemed' }), value: loyaltyStatus?.freeRedeemed || 0, icon: '🍽️' },
                   { label: t('freeRemaining', { defaultValue: 'Remaining' }), value: loyaltyStatus?.freeRemaining || 0, icon: '⭐' }
                 ].map((stat, idx) => (
-                  <div key={idx} className="glass-panel rounded-2xl p-4 border border-slate-200 dark:border-slate-800/40 flex items-center justify-between shadow-sm relative overflow-hidden">
+                  <div key={idx} className="rounded-2xl border border-slate-200 bg-white p-4 flex items-center justify-between shadow-sm relative overflow-hidden dark:border-slate-800 dark:bg-slate-900">
                     <div className="z-10">
                       <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">{stat.label}</span>
                       <span className="text-lg sm:text-xl font-black text-slate-800 dark:text-slate-100 mt-1 block">
@@ -1232,7 +1232,7 @@ export default function CustomerDashboard() {
               </div>
 
               {/* Bread Ledger */}
-              <div className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800/40 shadow-xl space-y-4">
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900">
                 <div>
                   <h2 className="text-md font-bold text-slate-800 dark:text-slate-200">
                     {t('customerLedger', { defaultValue: 'My Bread Ledger' })}
@@ -1300,7 +1300,7 @@ export default function CustomerDashboard() {
                 </div>
 
                 {standingOrders.length === 0 ? (
-                  <div className="glass-card rounded-2xl p-12 text-center text-slate-500 border border-slate-200 dark:border-slate-800/60">
+                  <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900">
                     <RotateCw size={48} className="mx-auto text-slate-300 mb-4 animate-spin" style={{ animationDuration: '6s' }} />
                     <p className="font-semibold text-slate-700 dark:text-slate-300">
                       {t('noActiveSubsCustomer', { defaultValue: "You don't have any active weekly subscriptions yet." })}
@@ -1447,8 +1447,9 @@ export default function CustomerDashboard() {
                   : '0.00';
 
                 return createPortal(
-                  <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-rise space-y-5 my-auto">
+                  <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                    <div className="absolute inset-0 cursor-pointer" onClick={() => setCreateSubProduct(null)} />
+                    <div className="relative bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-rise space-y-5 z-10">
                       {/* Modal Header */}
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-2.5">
@@ -1618,8 +1619,9 @@ export default function CustomerDashboard() {
 
               {/* Reschedule Modal for Customer */}
               {editingRescheduleSub && createPortal(
-                <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
-                  <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-rise space-y-4 my-auto">
+                <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                  <div className="absolute inset-0 cursor-pointer" onClick={() => setEditingRescheduleSub(null)} />
+                  <div className="relative bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-rise space-y-4 z-10">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                       <div>
                         <h3 className="text-base font-extrabold text-slate-800 dark:text-white">

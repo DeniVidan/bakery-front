@@ -104,62 +104,70 @@ export default function SettingsTab({
   };
 
   return (
-    <div className="space-y-6 no-print animate-rise">
+    <div className={`space-y-6 no-print animate-rise ${isProMode ? 'text-sm' : ''}`}>
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Control center</div>
+          <h2 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white">Bakery settings</h2>
+          {!isProMode && <p className="mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">Shape the bakery workflow, production rules, inventory, and starter profiles.</p>}
+        </div>
+        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-500 dark:border-slate-800 dark:bg-slate-900">{isProMode ? 'Pro workspace' : 'Standard workspace'}</span>
+      </div>
       {/* Bakery Identity & Microbakery Operations Card */}
-      <div className="glass-card rounded-3xl p-6 border border-slate-200 dark:border-slate-800/60 shadow-lg max-w-2xl bg-white/40 dark:bg-slate-900/40 backdrop-blur-md space-y-5">
-        <div className="flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-slate-800/60">
-          <span className="text-xl">🏪</span>
+      <div className="rounded-3xl p-6 border border-slate-800 bg-slate-900 shadow-xl shadow-slate-900/10 max-w-4xl space-y-6 backdrop-blur-xl">
+        <div className="flex items-center gap-3 pb-4 border-b border-slate-800">
+          <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl shadow-sm">🏪</div>
           <div>
-            <h3 className="text-sm font-extrabold text-slate-800 dark:text-white">
+            <h3 className="text-base font-black text-white">
               Bakery Identity & Cottage Food Rules
             </h3>
-            <p className="text-[11px] text-slate-500">
-              Configure your bakery name, Cottage Food Law labeling rules, unit systems, and $0-cost SMS triggers.
+            <p className="text-xs text-slate-400 mt-0.5">
+              Configure your bakery brand identity, Cottage Food Law labeling disclaimers, unit display, and operational parameters.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">
               Bakery Name
             </label>
             <input
               type="text"
               value={bakeryName}
               onChange={(e) => saveBakeryIdentity(e.target.value, bakeryTagline)}
-              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+              className="w-full text-xs p-3 rounded-xl border border-slate-800 bg-slate-950 font-bold text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/25 transition shadow-inner"
             />
           </div>
           <div>
-            <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">
               Bakery Tagline / Location
             </label>
             <input
               type="text"
               value={bakeryTagline}
               onChange={(e) => saveBakeryIdentity(bakeryName, e.target.value)}
-              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+              className="w-full text-xs p-3 rounded-xl border border-slate-800 bg-slate-950 font-bold text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/25 transition shadow-inner"
             />
           </div>
         </div>
 
         {/* Operational Toggles */}
-        <div className="space-y-3 border-t border-slate-200 dark:border-slate-800/60 pt-4">
-          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+        <div className="space-y-4 border-t border-slate-800 pt-5">
+          <h4 className="text-xs font-black text-slate-300 uppercase tracking-widest">
             Microbakery Feature Toggles
           </h4>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Cottage Food Label Toggle */}
-            <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
-              cottageFoodEnabled ? 'bg-amber-500/10 border-amber-500/50' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+            <label className={`p-4 rounded-2xl border flex items-center justify-between cursor-pointer transition-all duration-200 ${
+              cottageFoodEnabled ? 'bg-amber-500/10 border-amber-500/40 shadow-lg shadow-amber-500/5' : 'bg-slate-950 border-slate-800 hover:border-slate-700'
             }`}>
-              <div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+              <div className="space-y-0.5">
+                <span className="text-xs font-black text-white block">
                   🏷️ Cottage Food Labels
                 </span>
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[10px] text-slate-400 block font-medium">
                   Print sticker labels with disclaimers & FDA allergens
                 </span>
               </div>
@@ -170,19 +178,19 @@ export default function SettingsTab({
                   setCottageFoodEnabled(e.target.checked);
                   localStorage.setItem('cottageFoodEnabled', String(e.target.checked));
                 }}
-                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500"
+                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-slate-900 border-slate-700"
               />
             </label>
 
             {/* Dual Imperial/Metric Units */}
-            <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
-              dualUnitsEnabled ? 'bg-amber-500/10 border-amber-500/50' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+            <label className={`p-4 rounded-2xl border flex items-center justify-between cursor-pointer transition-all duration-200 ${
+              dualUnitsEnabled ? 'bg-amber-500/10 border-amber-500/40 shadow-lg shadow-amber-500/5' : 'bg-slate-950 border-slate-800 hover:border-slate-700'
             }`}>
-              <div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
-                  ⚖️ Dual Units (oz/lb + g/kg)
+              <div className="space-y-0.5">
+                <span className="text-xs font-black text-white block">
+                  秤 Dual Units (oz/lb + g/kg)
                 </span>
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[10px] text-slate-400 block font-medium">
                   Show ounces/pounds for retail + grams for baking formulas
                 </span>
               </div>
@@ -193,19 +201,19 @@ export default function SettingsTab({
                   setDualUnitsEnabled(e.target.checked);
                   localStorage.setItem('dualUnitsEnabled', String(e.target.checked));
                 }}
-                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500"
+                className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 bg-slate-900 border-slate-700"
               />
             </label>
 
             {/* Staggered Porch Pickups */}
-            <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
-              staggeredPickupsEnabled ? 'bg-amber-500/10 border-amber-500/50' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800'
+            <label className={`p-4 rounded-2xl border flex items-center justify-between cursor-pointer transition-all duration-200 ${
+              staggeredPickupsEnabled ? 'bg-amber-500/10 border-amber-500/40 shadow-lg shadow-amber-500/5' : 'bg-slate-950 border-slate-800 hover:border-slate-700'
             }`}>
-              <div>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+              <div className="space-y-0.5">
+                <span className="text-xs font-black text-white block">
                   🏡 Staggered Porch Pickups
                 </span>
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[10px] text-slate-400 block font-medium">
                   Enforce 15/30-min pickup slots to prevent porch crowding
                 </span>
               </div>
@@ -551,7 +559,7 @@ export default function SettingsTab({
                     </span>
                   </div>
                   <p className="text-[10px] text-slate-500 leading-relaxed pt-1">
-                    {t('starterWasteFactorDesc', { defaultValue: 'Extra starter percentage added Tonight so you feed enough tonight to cover bowl/spatula scraping losses.' })}
+                    {t('starterWasteFactorDesc', { defaultValue: 'Extra percentage added to cover bowl and spatula scraping losses.' })}
                   </p>
                 </div>
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import OverviewTab from './AdminDashboard/OverviewTab';
+import OverviewTab from './AdminDashboard/ModernOverviewTab';
 import SettingsTab from './AdminDashboard/SettingsTab';
 import OrdersTab from './AdminDashboard/OrdersTab';
 import { useAuth } from '../context/AuthContext';
@@ -358,6 +358,9 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMessage] = useState('');
+  const [editingUser, setEditingUser] = useState(null);
+  const [userProfileForm, setUserProfileForm] = useState({ name: '', email: '', password: '' });
+  const [savingUserProfile, setSavingUserProfile] = useState(false);
   
   // Forms & Modal states
   const [showProductModal, setShowProductModal] = useState(false);
@@ -1752,6 +1755,39 @@ export default function AdminDashboard() {
     } catch (err) {}
   };
 
+  const openUserProfileEditor = (user) => {
+    setEditingUser(user);
+    setUserProfileForm({ name: user.name || '', email: user.email || '', password: '' });
+    setErrorMessage('');
+  };
+
+  const handleUserProfileSave = async (event) => {
+    event.preventDefault();
+    if (!editingUser) return;
+    setSavingUserProfile(true);
+    setErrorMessage('');
+    try {
+      const res = await authFetch(`/api/users/${editingUser.id}/profile`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userProfileForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMessage(data.error || 'Failed to update user profile');
+        return;
+      }
+      setStatusMsg('User profile updated successfully');
+      setEditingUser(null);
+      setUserProfileForm({ name: '', email: '', password: '' });
+      fetchUsers();
+    } catch (error) {
+      setErrorMessage('Could not connect to the user service');
+    } finally {
+      setSavingUserProfile(false);
+    }
+  };
+
   // Order Actions: Change status
   const handleOrderStatus = async (orderId, status) => {
     setUpdatingOrderIds((prev) => [...prev, orderId, `${orderId}-${status}`]);
@@ -1768,9 +1804,13 @@ export default function AdminDashboard() {
           fetchBatches();
           fetchCalculations('', selectedCalculationBatchId);
         }
+      } else {
+        const error = await res.json().catch(() => ({}));
+        setErrorMessage(error.error || 'Unable to update order status');
       }
     } catch (err) {
-      console.error(err);
+      console.error('Error updating order status:', err);
+      setErrorMessage('Unable to update order status');
     } finally {
       setUpdatingOrderIds((prev) => prev.filter((id) => id !== orderId && id !== `${orderId}-${status}`));
     }
@@ -3131,22 +3171,25 @@ export default function AdminDashboard() {
   const availableExtras = getAvailableExtras();
 
   return (
-    <div className="min-h-screen md:h-screen bg-slate-100 dark:bg-slate-950 flex flex-col md:flex-row md:overflow-hidden">
+    <div className="min-h-screen md:h-screen bg-[#f5f2eb] dark:bg-slate-950 flex flex-col md:flex-row md:overflow-hidden">
       
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 md:h-screen md:sticky md:top-0 overflow-y-auto bg-slate-900 text-white flex flex-col justify-between shrink-0 border-r border-slate-800">
+      <aside className="w-full md:w-72 md:h-screen md:sticky md:top-0 overflow-y-auto bg-[#242426] text-white flex flex-col justify-between shrink-0 border-r border-slate-800">
         <div>
           {/* Logo */}
-          <div className="p-6 border-b border-slate-800 flex items-center gap-3">
-            <span className="text-3xl">🍞</span>
+          {/* Brand header */}
+          <div className="p-5 border-b border-white/10 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-lg">
+              🍞
+            </div>
             <div>
-              <h1 className="text-md font-extrabold text-bakery-400 uppercase tracking-tight">Artisan BakEngine</h1>
-              <p className="text-[10px] text-slate-400">{t('adminCore')}</p>
+              <h1 className="text-sm font-black text-white tracking-tight">Sourdough Rovinj</h1>
+              <p className="text-[10px] text-slate-400 font-medium">Operations workspace</p>
             </div>
           </div>
 
           {/* Nav items */}
-          <nav className="p-3 space-y-1">
+          <nav className="p-3 space-y-1.5">
             {[
               { id: 'overview', label: 'Production & Batches', icon: BarChart4 },
               { id: 'orders', label: 'Baking Orders & Packing', icon: FileText },
@@ -3170,13 +3213,13 @@ export default function AdminDashboard() {
                     setErrorMessage('');
                     setStatusMsg('');
                   }}
-                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 ${
                     isActive
-                      ? 'bg-bakery-500 text-white font-extrabold shadow-md shadow-bakery-500/20'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
+                      ? 'bg-amber-500 text-white font-extrabold shadow-sm'
+                      : 'text-slate-400 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  <Icon size={16} />
+                  <Icon size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -3185,57 +3228,54 @@ export default function AdminDashboard() {
         </div>
 
         {/* User profile & exit */}
-        <div className="p-4 border-t border-slate-800 flex flex-col gap-3">
+        <div className="p-4 border-t border-white/10 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="min-w-0">
-              <span className="text-xs font-bold block truncate">Marie Antoinette</span>
-              <span className="text-[9px] uppercase tracking-wider text-bakery-400 font-extrabold">{t('bakeryOwner')}</span>
+              <span className="text-xs font-bold block truncate text-slate-200">Sourdough Rovinj</span>
+              <span className="text-[9px] uppercase tracking-wider text-bakery-400 font-bold">{t('bakeryOwner')}</span>
             </div>
             <button
               onClick={logout}
-              className="p-1.5 rounded bg-slate-800 hover:bg-red-500 hover:text-white transition"
+              className="p-2 rounded-xl bg-slate-800/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition"
               title={t('logout')}
             >
               <LogOut size={14} />
             </button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="space-y-2 pt-1">
             <button
               onClick={() => handleToggleProMode()}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 border ${
+              className={`w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all duration-200 border cursor-pointer ${
                 isProMode 
-                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20' 
-                  : 'bg-slate-800 text-slate-300 border-slate-700/60 hover:bg-slate-700'
+                  ? 'bg-amber-500 text-white border-amber-400 shadow-sm' 
+                  : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
               }`}
-              title={isProMode ? "Switch to Standard Mode" : "Switch to Pro Mode"}
             >
-              {isProMode ? '⚡ Pro Mode' : '📖 Std Mode'}
+              {isProMode ? '⚡ Pro Mode Active' : '📖 Standard Mode'}
             </button>
-            <div className="flex-1">
-              <LanguageSwitcher />
-            </div>
+            <LanguageSwitcher />
           </div>
         </div>
       </aside>
 
       {/* Main container */}
-      <main className="flex-1 md:h-screen md:overflow-y-auto overflow-x-hidden p-6 md:p-8">
+      <main className="flex-1 md:h-screen md:overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-9">
         
         {/* Floating Toast Notification Overlay to stop page layout shifting */}
         <div className="fixed top-6 right-6 z-[9999] flex flex-col gap-3 max-w-sm w-full pointer-events-none no-print">
           {statusMsg && (
-            <div className="p-4 bg-emerald-500 text-white rounded-2xl text-xs font-bold flex items-center gap-3 shadow-2xl animate-toast-slide-in border border-emerald-400/20 pointer-events-auto">
-              <CheckCircle2 size={18} className="text-white shrink-0" />
-              <div className="flex-1 pr-2">{statusMsg}</div>
-              <button onClick={() => setStatusMsg('')} className="text-white/80 hover:text-white transition font-bold text-base leading-none">&times;</button>
+            <div className="p-4 bg-slate-900 text-slate-100 rounded-2xl text-xs font-semibold flex items-center gap-3 shadow-2xl animate-toast-slide-in border border-emerald-500/30 pointer-events-auto backdrop-blur-xl">
+              <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+              <div className="flex-1 pr-2 leading-relaxed">{statusMsg}</div>
+              <button onClick={() => setStatusMsg('')} className="text-slate-400 hover:text-white transition font-bold text-base leading-none">&times;</button>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-4 bg-red-500 text-white rounded-2xl text-xs font-bold flex items-center gap-3 shadow-2xl animate-toast-slide-in border border-red-400/20 pointer-events-auto">
-              <AlertCircle size={18} className="text-white shrink-0" />
-              <div className="flex-1 pr-2">{errorMsg}</div>
-              <button onClick={() => setErrorMessage('')} className="text-white/80 hover:text-white transition font-bold text-base leading-none">&times;</button>
+            <div className="p-4 bg-slate-900 text-slate-100 rounded-2xl text-xs font-semibold flex items-center gap-3 shadow-2xl animate-toast-slide-in border border-rose-500/30 pointer-events-auto backdrop-blur-xl">
+              <AlertCircle size={18} className="text-rose-400 shrink-0" />
+              <div className="flex-1 pr-2 leading-relaxed">{errorMsg}</div>
+              <button onClick={() => setErrorMessage('')} className="text-slate-400 hover:text-white transition font-bold text-base leading-none">&times;</button>
             </div>
           )}
         </div>
@@ -3269,15 +3309,15 @@ export default function AdminDashboard() {
           if (subTabs.length === 0) return null;
 
           return (
-            <div className="flex items-center gap-2 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3 no-print overflow-x-auto">
+            <div className="mb-7 flex max-w-full items-center gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 no-print dark:border-slate-800 dark:bg-slate-900">
               {subTabs.map(sub => (
                 <button
                   key={sub.id}
                   onClick={() => setActiveTab(sub.id)}
-                  className={`px-4 py-2 rounded-2xl text-xs font-black transition-all ${
+                    className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                     activeTab === sub.id
-                      ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 shadow-sm'
-                      : 'bg-white/60 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-slate-200/60 dark:border-slate-800'
+                        ? 'bg-amber-500 text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
                   }`}
                 >
                   {sub.label}
@@ -3339,7 +3379,7 @@ export default function AdminDashboard() {
               <p className="text-xs text-slate-500">{t('customerRegApprovalsDesc')}</p>
             </div>
 
-            <div className="glass-panel rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-lg">
+              <div className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
@@ -3371,6 +3411,12 @@ export default function AdminDashboard() {
                           </span>
                         </td>
                         <td className="p-4 flex gap-1.5 justify-end">
+                          <button
+                            onClick={() => openUserProfileEditor(u)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 transition hover:border-amber-400 hover:text-amber-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                          >
+                            <Pencil size={12} /> Edit profile
+                          </button>
                           {u.status !== 'APPROVED' && (
                             <button
                               onClick={() => handleUserStatus(u.id, 'APPROVED')}
@@ -3409,16 +3455,41 @@ export default function AdminDashboard() {
                 </table>
               </div>
             </div>
+
+            {editingUser && createPortal(
+              <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+                <div className="absolute inset-0" onClick={() => !savingUserProfile && setEditingUser(null)} />
+                <form onSubmit={handleUserProfileSave} className="relative z-10 w-full max-w-md space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+                  <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">Account handover</p>
+                      <h3 className="mt-1 text-lg font-black text-slate-900 dark:text-white">Edit user profile</h3>
+                      <p className="mt-1 text-xs text-slate-500">Existing orders stay linked to this user.</p>
+                    </div>
+                    <button type="button" onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+                  </div>
+                  <label className="block text-xs font-bold text-slate-500">Full name<input required value={userProfileForm.name} onChange={event => setUserProfileForm({ ...userProfileForm, name: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>
+                  <label className="block text-xs font-bold text-slate-500">Login email<input required type="email" value={userProfileForm.email} onChange={event => setUserProfileForm({ ...userProfileForm, email: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>
+                  <label className="block text-xs font-bold text-slate-500">New password <span className="font-normal text-slate-400">(leave blank to keep current)</span><input type="password" minLength="6" value={userProfileForm.password} onChange={event => setUserProfileForm({ ...userProfileForm, password: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 outline-none focus:border-amber-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setEditingUser(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-500 dark:border-slate-700 dark:text-slate-300">Cancel</button>
+                    <button type="submit" disabled={savingUserProfile} className="rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-amber-600 disabled:opacity-50">{savingUserProfile ? 'Saving...' : 'Save profile'}</button>
+                  </div>
+                </form>
+              </div>,
+              document.body
+            )}
           </div>
         )}
 
         {/* 3. PRODUCT & RECIPE CREATOR */}
         {activeTab === 'products' && (
-          <div className="space-y-6 no-print">
+          <div className="space-y-7 no-print animate-rise">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-extrabold text-slate-800 dark:text-white">{t('productsCatalog')} & {t('productRecipes')}</h2>
-                <p className="text-xs text-slate-500">{t('variantsAndRecipesDesc')}</p>
+                <div className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Catalogue</div>
+                <h2 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white">{t('productsCatalog')}</h2>
+                <p className="mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">{t('variantsAndRecipesDesc')}</p>
               </div>
               <button
                 onClick={() => {
@@ -3431,7 +3502,7 @@ export default function AdminDashboard() {
                   setBakersPercentages({ enabled: false, hydration: 64, starter: 20, salt: 2, extraIngredients: [] });
                   setShowProductModal(true);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-bakery-500 text-white text-xs font-bold rounded-xl shadow-lg hover:shadow-bakery-500/20 hover:bg-bakery-600 transition"
+                className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600"
               >
                 <Plus size={14} />
                 {t('createNewProduct')}
@@ -3439,9 +3510,10 @@ export default function AdminDashboard() {
             </div>
 
             {/* Modal Form for Product and Recipes */}
-            {showProductModal && (
-              <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
-                <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800">
+            {showProductModal && createPortal(
+              <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                <div className="absolute inset-0 cursor-pointer" onClick={() => setShowProductModal(false)} />
+                <div className="relative bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full p-6 max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800 z-10">
                   <h3 className="text-md font-bold mb-4 text-slate-800 dark:text-white">
                     {editingProduct ? t('editProductTitle') : t('createArtisanProductTitle')}
                   </h3>
@@ -4034,13 +4106,14 @@ export default function AdminDashboard() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </div>,
+              document.body
             )}
 
             {/* List of existing products */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {products.map((p) => (
-                <div key={p.id} className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow">
+                <div key={p.id} className="rounded-3xl p-6 border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300">
                   <div className="flex items-center justify-between border-b pb-3 mb-4">
                     <div>
                       <h3 className="font-bold text-slate-800 dark:text-slate-100 text-sm">{p.name}</h3>
@@ -4136,13 +4209,14 @@ export default function AdminDashboard() {
 
         {/* 4. WEEKLY MENU PLANNER */}
         {activeTab === 'menu' && (
-          <div className="space-y-6 no-print">
+          <div className="space-y-7 no-print animate-rise">
             <div>
-              <h2 className="text-xl font-extrabold text-slate-800 dark:text-white">{t('weeklyMenuPublisher')}</h2>
-              <p className="text-xs text-slate-500">{t('weeklyMenuPublisherDesc')}</p>
+              <div className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Weekly selection</div>
+              <h2 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white">{t('weeklyMenuPublisher')}</h2>
+              <p className="mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">{t('weeklyMenuPublisherDesc')}</p>
             </div>
 
-            <div className="glass-panel rounded-3xl border border-slate-200 dark:border-slate-800/60 p-6 shadow-lg">
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <h3 className="text-sm font-bold mb-4 text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <Calendar className="text-bakery-500" />
                 {t('selectProductsMonday')}
@@ -4209,15 +4283,17 @@ export default function AdminDashboard() {
             starters={starters}
             isProMode={isProMode}
             handleUpdateOrderItems={handleUpdateOrderItems}
+            loadData={loadAllData}
           />
         )}
 
         {/* 6. PRODUCTION BATCH LIST PANEL */}
         {activeTab === 'batches' && (
-          <div className="space-y-6 no-print">
+          <div className="space-y-7 no-print animate-rise">
             <div>
-              <h2 className="text-xl font-extrabold text-slate-800 dark:text-white">{t('relationalProductionRuns')}</h2>
-              <p className="text-xs text-slate-500">{t('relationalProductionRunsDesc')}</p>
+              <div className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Production planning</div>
+              <h2 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white">{t('relationalProductionRuns')}</h2>
+              <p className="mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">{t('relationalProductionRunsDesc')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -4320,7 +4396,7 @@ export default function AdminDashboard() {
                 const batchMargin = batchRevenue > 0 ? (batchProfit / batchRevenue) * 100 : 0;
 
                 return (
-                  <div key={b.id} className="glass-panel rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow">
+                  <div key={b.id} className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center justify-between border-b pb-3 mb-4">
                       <div>
                         <h3 className="font-extrabold text-sm text-slate-800 dark:text-slate-100">{t('bakeDate')} {new Date(b.date).toLocaleDateString()}</h3>
@@ -4358,7 +4434,7 @@ export default function AdminDashboard() {
                       </div>
 
                       {/* Premium Dynamic Financial Performance Panel */}
-                      <div className="p-4 bg-slate-50 dark:bg-slate-900/60 rounded-2xl border border-slate-100 dark:border-slate-800/40 text-xs">
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-slate-800 dark:bg-slate-950/60">
                         <span className="text-[9px] uppercase font-extrabold tracking-widest text-slate-400 block mb-2">{t('batchFinancials', { defaultValue: 'Financial Performance' })}</span>
                         <div className="grid grid-cols-3 gap-3 text-center">
                           <div className="border-r border-slate-200/60 dark:border-slate-800/60">
@@ -4379,39 +4455,42 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      <div className="flex flex-col gap-2.5 pt-3 border-t">
+                      <div className="flex flex-col gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                         <div className="flex flex-col gap-1">
-                          <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{t('batchStatusFlow', { defaultValue: 'Batch Status Pipeline' })}</span>
-                          <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200/50 dark:border-slate-800/50">
-                            {['DRAFT', 'IN_PRODUCTION', 'BAKED', 'COMPLETED'].map((st) => {
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{t('batchStatusFlow', { defaultValue: 'Batch status' })}</span>
+                            <span className="text-[10px] font-semibold text-slate-400">Click a stage to update</span>
+                          </div>
+                          <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950/60">
+                            {[
+                              { id: 'DRAFT', label: t('draft'), short: 'D' },
+                              { id: 'IN_PRODUCTION', label: t('inProductionShort', { defaultValue: 'In production' }), short: 'P' },
+                              { id: 'BAKED', label: t('bakedShort', { defaultValue: 'Baked' }), short: 'B' },
+                              { id: 'COMPLETED', label: t('doneShort', { defaultValue: 'Completed' }), short: 'C' }
+                            ].map((stage) => {
+                              const st = stage.id;
                               const isActive = b.status === st || (st === 'IN_PRODUCTION' && b.status === 'LOCKED');
-                              let activeClass = '';
-                              if (isActive) {
-                                if (st === 'DRAFT') activeClass = 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-sm font-black border border-slate-200/30';
-                                if (st === 'IN_PRODUCTION') activeClass = 'bg-amber-500 text-white shadow-sm font-black';
-                                if (st === 'BAKED') activeClass = 'bg-sky-500 text-white shadow-sm font-black';
-                                if (st === 'COMPLETED') activeClass = 'bg-emerald-500 text-white shadow-sm font-black';
-                              } else {
-                                activeClass = 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800/40 font-semibold';
-                              }
                               return (
                                 <button
                                   key={st}
                                   onClick={() => handleUpdateBatchStatus(b.id, st)}
-                                  className={`py-1.5 px-1 rounded-lg text-[9px] tracking-wide uppercase transition duration-150 active:scale-95 text-center ${activeClass}`}
+                                  className={`group relative flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[10px] font-black transition active:scale-95 ${isActive ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-slate-500 hover:border-amber-300 hover:text-amber-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-amber-300'}`}
+                                  title={`Set batch to ${stage.label}`}
                                 >
-                                  {st === 'DRAFT' ? t('draft') : st === 'IN_PRODUCTION' ? t('inProductionShort', { defaultValue: 'Prod' }) : st === 'BAKED' ? t('bakedShort', { defaultValue: 'Bake' }) : t('doneShort', { defaultValue: 'Done' })}
+                                  <span className={`h-2 w-2 rounded-full ${isActive ? 'bg-white' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                                  <span className="hidden sm:inline">{stage.label}</span>
+                                  <span className="sm:hidden">{stage.short}</span>
                                 </button>
                               );
                             })}
                           </div>
                         </div>
 
-                        <div className="flex gap-2 items-center flex-wrap pt-2 border-t border-dashed border-slate-150 dark:border-slate-800/40">
+                        <div className="flex flex-wrap items-center gap-2">
 
                         <button
                           onClick={() => handleDeleteBatch(b.id)}
-                          className="flex items-center gap-1 px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/60 rounded-xl text-[11px] font-bold transition"
+                          className="flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
                           title={t('delete', { defaultValue: 'Delete' })}
                         >
                           <Trash2 size={12} /> {t('delete', { defaultValue: 'Delete' })}
@@ -4419,14 +4498,14 @@ export default function AdminDashboard() {
 
                         <button
                           onClick={() => handleOpenBulkWhatsapp(b.id)}
-                          className="flex items-center gap-1 px-3 py-2 bg-emerald-600 text-white rounded-xl text-[11px] font-bold hover:bg-emerald-700 transition ml-auto"
+                          className="ml-auto flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-600"
                         >
                           <MessageSquare size={12} /> {t('bulkWhatsapp', { defaultValue: 'Bulk WhatsApp' })}
                         </button>
 
                         <button
                           onClick={() => handleLoadLabels(b.id)}
-                          className="flex items-center gap-1 px-3 py-2 bg-bakery-500 text-white rounded-xl text-[11px] font-bold hover:bg-bakery-600 transition"
+                          className="flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-bold text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-900"
                         >
                           <Printer size={12} /> {t('loadLabels')}
                         </button>
@@ -4454,31 +4533,63 @@ export default function AdminDashboard() {
             const paidCount = batchOrds.filter(o => o.isPaid).length;
             const isAllPaid = batchOrds.length > 0 && paidCount === batchOrds.length;
             const newIsPaid = overridePaid !== null ? overridePaid : !isAllPaid;
+            const batchOrderIds = batchOrds.map(o => o.id);
+
+            // Optimistic immediate UI update (0ms delay)
+            setOrders(prev => prev.map(o => batchOrderIds.includes(o.id) ? { ...o, isPaid: newIsPaid } : o));
+            setBatches(prev => prev.map(b => {
+              if (b.id !== batchId && !batchOrds.some(o => o.batchId === b.id)) return b;
+              return {
+                ...b,
+                orders: (b.orders || []).map(o => batchOrderIds.includes(o.id) ? { ...o, isPaid: newIsPaid } : o)
+              };
+            }));
+            setStatusMsg(newIsPaid ? '✅ Marked batch as PAID' : 'ℹ️ Marked batch as UNPAID');
 
             try {
-              await authFetch(`/api/orders/batch/${batchId}/payment`, {
+              const res = await authFetch(`/api/orders/batch/${batchId}/payment`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ isPaid: newIsPaid })
+                body: JSON.stringify({ isPaid: newIsPaid, orderIds: batchOrderIds })
               });
-              loadData();
-              setStatusMsg(newIsPaid ? '✅ Marked batch as PAID' : 'ℹ️ Marked batch as UNPAID');
+              if (res.ok) {
+                fetchOrders();
+                fetchBatches();
+              } else {
+                console.error('Error saving batch payment status:', await res.text());
+                loadAllData();
+              }
             } catch (err) {
               console.error('Error saving batch payment status:', err);
+              loadAllData();
             }
           };
 
           const toggleSingleOrderPaidStatus = async (orderId, newIsPaid) => {
+            // Optimistic immediate UI update (0ms delay)
+            setOrders(prev => prev.map(o => o.id === orderId ? { ...o, isPaid: newIsPaid } : o));
+            setBatches(prev => prev.map(b => ({
+              ...b,
+              orders: (b.orders || []).map(o => o.id === orderId ? { ...o, isPaid: newIsPaid } : o)
+            })));
+            setStatusMsg(newIsPaid ? '✅ Order marked as PAID' : 'ℹ️ Order marked as UNPAID');
+
             try {
-              await authFetch(`/api/orders/${orderId}/payment`, {
+              const res = await authFetch(`/api/orders/${orderId}/payment`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ isPaid: newIsPaid })
               });
-              loadData();
-              setStatusMsg(newIsPaid ? '✅ Order marked as PAID' : 'ℹ️ Order marked as UNPAID');
+              if (res.ok) {
+                fetchOrders();
+                fetchBatches();
+              } else {
+                console.error('Error toggling order payment:', await res.text());
+                loadAllData();
+              }
             } catch (err) {
               console.error('Error toggling order payment:', err);
+              loadAllData();
             }
           };
 
@@ -4704,14 +4815,15 @@ export default function AdminDashboard() {
           const avgSpendPerCustomer = customerSpendingList.length > 0 ? totalCustomerRevenue / customerSpendingList.length : 0;
 
           return (
-            <div className="space-y-6 no-print">
+            <div className="space-y-7 no-print animate-rise">
               {/* Header with Primary Sub-Tab Controls */}
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
-                    📈 {t('financesTitle', { defaultValue: 'Finances & Customer Analytics' })}
+                  <div className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Money & insight</div>
+                  <h2 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white flex items-center gap-2">
+                    {t('financesTitle', { defaultValue: 'Finances & Customer Analytics' })}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-sm text-slate-500 mt-2 max-w-xl dark:text-slate-400">
                     {t('financesSubtitle', { defaultValue: 'Track revenue, bake day profitability, material costs, and individual customer spending metrics.' })}
                   </p>
                 </div>
@@ -4757,7 +4869,7 @@ export default function AdminDashboard() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={exportToCSV}
-                        className="flex items-center gap-1.5 bg-bakery-500 hover:bg-bakery-600 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-md shadow-bakery-500/10 hover:shadow-bakery-500/25 transition duration-200"
+                        className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600 active:scale-95"
                         title="Export Ledger to CSV"
                       >
                         <Download size={13} />
@@ -5924,17 +6036,18 @@ export default function AdminDashboard() {
 
         {/* 8. STANDING WEEKLY SUBSCRIPTIONS */}
         {activeTab === 'subscriptions' && (
-          <div className="space-y-6 no-print animate-rise">
+          <div className="space-y-7 no-print animate-rise">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-extrabold text-slate-800 dark:text-white">{t('standingSubscriptions')}</h2>
-                <p className="text-xs text-slate-500">{t('activeSubscriptionsDesc')}</p>
+                <div className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Bread club</div>
+                <h2 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white">{t('standingSubscriptions')}</h2>
+                <p className="mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">{t('activeSubscriptionsDesc')}</p>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowAssignSubModal(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-lg transition"
+                  className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-amber-600"
                 >
                   <Plus size={14} />
                   {t('assignSubscription', { defaultValue: 'Assign Subscription' })}
@@ -5943,7 +6056,7 @@ export default function AdminDashboard() {
                 <button
                   onClick={handleGenerateSubscriptions}
                   disabled={loading}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-bakery-500 hover:bg-bakery-600 text-white text-xs font-bold rounded-xl shadow-lg hover:shadow-bakery-500/20 transition disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900"
                 >
                   <RotateCw size={14} className={loading ? 'animate-spin' : ''} />
                   {t('generateWeeklyOrders')}
@@ -5953,7 +6066,7 @@ export default function AdminDashboard() {
 
             {/* Subscription Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('activeSubsCount')}</span>
                 <div className="text-2xl font-black text-slate-800 dark:text-white mt-1">
                   {standingOrders.filter(so => so.active !== false).length}
@@ -5961,7 +6074,7 @@ export default function AdminDashboard() {
                 <span className="text-[10px] text-emerald-500 font-semibold block mt-1">{t('weeklyRecurringLoaves')}</span>
               </div>
 
-              <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('weeklySubValue')}</span>
                 <div className="text-2xl font-black text-slate-800 dark:text-white mt-1">
                   ${standingOrders.reduce((sum, so) => sum + (so.active ? (so.productVariant?.price || 0) * so.quantity : 0), 0).toFixed(2)}
@@ -5969,7 +6082,7 @@ export default function AdminDashboard() {
                 <span className="text-[10px] text-bakery-500 font-semibold block mt-1">{t('estWeeklyMrrContribution')}</span>
               </div>
 
-              <div className="glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800/60 shadow">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">{t('totalSubscribers')}</span>
                 <div className="text-2xl font-black text-slate-800 dark:text-white mt-1">
                   {new Set(standingOrders.map(so => so.userId)).size}
@@ -5979,7 +6092,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* List of active subscriptions */}
-            <div className="glass-panel rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-lg">
+            <div className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
@@ -6150,13 +6263,13 @@ export default function AdminDashboard() {
                 }
 
                 return (
-                  <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-rise space-y-5 my-auto">
+                  <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                    <div className="absolute inset-0 cursor-pointer" onClick={() => { setShowAssignSubModal(false); setEditingSubscription(null); }} />
+                    <div className="relative bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-rise space-y-5 z-10">
                       {/* Header */}
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-2.5">
                           <span className="p-2.5 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-2xl text-xl">👑</span>
-                          <div>
                             <h3 className="text-base font-extrabold text-slate-800 dark:text-white">
                               {t('assignSubscriptionModalTitle', { defaultValue: 'Assign Weekly Subscription' })}
                             </h3>
@@ -6164,7 +6277,6 @@ export default function AdminDashboard() {
                               Assign a repeating weekly order on behalf of a customer.
                             </p>
                           </div>
-                        </div>
                         <button
                           type="button"
                           onClick={() => setShowAssignSubModal(false)}
@@ -6399,8 +6511,9 @@ export default function AdminDashboard() {
 
             {/* Reschedule Modal for Admin */}
             {editingRescheduleSub && createPortal(
-              <div className="fixed inset-0 z-[9999] bg-slate-950/70 overflow-y-auto flex items-center justify-center p-4">
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-rise space-y-4 my-auto">
+              <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                <div className="absolute inset-0 cursor-pointer" onClick={() => setEditingRescheduleSub(null)} />
+                <div className="relative bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-rise space-y-4 z-10">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div>
                       <h3 className="text-base font-extrabold text-slate-800 dark:text-white">
@@ -7357,9 +7470,10 @@ export default function AdminDashboard() {
       </main>
 
       {/* WhatsApp notification helper modal */}
-      {whatsappOrder && (
-        <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-rise">
+      {whatsappOrder && createPortal(
+        <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="absolute inset-0 cursor-pointer" onClick={() => setWhatsappOrder(null)} />
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-rise z-10">
             <div className="flex items-center justify-between mb-4 pb-2 border-b dark:border-slate-800">
               <h3 className="text-md font-bold text-slate-800 dark:text-white flex items-center gap-2">
                 <span className="text-emerald-500">💬</span>
@@ -7461,13 +7575,15 @@ export default function AdminDashboard() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Bulk WhatsApp notification modal */}
-      {bulkWhatsappBatch && (
-        <div className="fixed inset-0 bg-slate-950/70 overflow-y-auto z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-rise">
+      {bulkWhatsappBatch && createPortal(
+        <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="absolute inset-0 cursor-pointer" onClick={() => setBulkWhatsappBatch(null)} />
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-rise z-10">
             {/* Header */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b dark:border-slate-800">
               <div>
@@ -7692,17 +7808,15 @@ export default function AdminDashboard() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {showInternalOrderModal && (
-        <div 
-          onClick={() => setShowInternalOrderModal(false)}
-          className="fixed inset-0 z-50 bg-slate-950/80 overflow-y-auto flex items-center justify-center p-3 sm:p-4 animate-fade-in no-print cursor-pointer"
-        >
+      {showInternalOrderModal && createPortal(
+        <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fade-in no-print">
+          <div className="absolute inset-0 cursor-pointer" onClick={() => setShowInternalOrderModal(false)} />
           <div 
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-2xl relative overflow-hidden animate-rise my-auto bg-white dark:bg-slate-900 cursor-default"
+            className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-2xl relative overflow-hidden animate-rise bg-white dark:bg-slate-900 cursor-default z-10"
           >
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
@@ -7999,13 +8113,15 @@ export default function AdminDashboard() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Reschedule Baking Day Modal */}
-      {showRescheduleModal && rescheduleOrder && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 flex items-center justify-center p-4 animate-fade-in no-print">
-          <div className="glass-panel w-full max-w-md p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xl relative overflow-hidden animate-rise bg-white/95 dark:bg-slate-900/95">
+      {showRescheduleModal && rescheduleOrder && createPortal(
+        <div className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fade-in no-print">
+          <div className="absolute inset-0 cursor-pointer" onClick={() => { setShowRescheduleModal(false); setRescheduleOrder(null); }} />
+          <div className="glass-panel w-full max-w-md max-h-[90vh] overflow-y-auto p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xl relative overflow-hidden animate-rise bg-white/95 dark:bg-slate-900/95 z-10">
             <h2 className="text-lg font-extrabold text-slate-800 dark:text-white flex items-center gap-2 mb-4 pb-2 border-b border-slate-200 dark:border-slate-800">
               <span>📅</span>
               {t('rescheduleOrderTitle', { defaultValue: 'Reschedule Order' })}
@@ -8065,7 +8181,8 @@ export default function AdminDashboard() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
