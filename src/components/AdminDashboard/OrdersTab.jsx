@@ -684,6 +684,26 @@ export default function OrdersTab({
                             </span>
                           </div>
 
+                          {/* Scheduled Baking Day / Pickup Slot & Reschedule Trigger */}
+                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/80 px-2 py-1 rounded-lg border border-slate-200/60 dark:border-slate-800">
+                            <span className="font-mono font-bold text-amber-600 dark:text-amber-400 truncate max-w-[130px]" title={o.pickupSlot ? formatSlotLabel(o.pickupSlot) : 'No date set'}>
+                              🕒 {o.pickupSlot ? (formatSlotLabel(o.pickupSlot).split(' - ')[0] || formatSlotLabel(o.pickupSlot)) : 'Unscheduled'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRescheduleOrder(o);
+                                setRescheduleDate(o.pickupSlot || '');
+                                setShowRescheduleModal(true);
+                              }}
+                              className="px-1.5 py-0.5 rounded bg-amber-500/10 hover:bg-amber-500 hover:text-white text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[9px] font-black uppercase transition cursor-pointer flex items-center gap-1 shrink-0"
+                              title={t('changeBakingDay', { defaultValue: 'Reschedule Baking Day' })}
+                            >
+                              <Calendar size={10} />
+                              <span>Reschedule</span>
+                            </button>
+                          </div>
+
                           {/* Order Items Summary Pills */}
                           <div className="flex flex-wrap gap-1">
                             {o.items.map((item) => (
@@ -785,9 +805,19 @@ export default function OrdersTab({
                         <span className="max-w-full break-all">{o.user.email}</span>
                         <span>{new Date(o.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                         {o.pickupSlot && (
-                          <span className="text-amber-600 dark:text-amber-400 font-mono font-black">
-                            • 🕒 {formatSlotLabel(o.pickupSlot).split(' - ')[0] || formatSlotLabel(o.pickupSlot)}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRescheduleOrder(o);
+                              setRescheduleDate(o.pickupSlot);
+                              setShowRescheduleModal(true);
+                            }}
+                            className="text-amber-600 dark:text-amber-400 font-mono font-black hover:underline cursor-pointer inline-flex items-center gap-1 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20"
+                            title={t('changeBakingDay', { defaultValue: 'Reschedule Order' })}
+                          >
+                            <span>• 🕒 {formatSlotLabel(o.pickupSlot).split(' - ')[0] || formatSlotLabel(o.pickupSlot)}</span>
+                            <Calendar size={11} />
+                          </button>
                         )}
                       </div>
                     </div>
@@ -861,6 +891,19 @@ export default function OrdersTab({
 
                     {/* Actions */}
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRescheduleOrder(o);
+                          setRescheduleDate(o.pickupSlot || '');
+                          setShowRescheduleModal(true);
+                        }}
+                        className="p-1.5 text-slate-400 hover:text-amber-500 hover:bg-amber-500/10 rounded-xl transition cursor-pointer flex items-center gap-1 text-[11px] font-bold"
+                        title={t('changeBakingDay', { defaultValue: 'Reschedule Order' })}
+                      >
+                        <Calendar size={13} />
+                        <span className="hidden xl:inline text-[10px] font-black uppercase">Reschedule</span>
+                      </button>
                       <button
                         onClick={() => {
                           setEditingOrder(o);
@@ -1063,10 +1106,10 @@ export default function OrdersTab({
                         setRescheduleDate(o.pickupSlot);
                         setShowRescheduleModal(true);
                       }}
-                      className="p-2 text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-850 transition duration-200 hover:scale-[1.05] active:scale-95"
-                      title={t('changeBakingDay', { defaultValue: 'Change Baking Day' })}
+                      className="p-2 text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-200/50 dark:border-amber-800/30 rounded-xl hover:bg-amber-500 hover:text-white transition duration-200 hover:scale-[1.05] active:scale-95 flex items-center gap-1 cursor-pointer"
+                      title={t('changeBakingDay', { defaultValue: 'Reschedule Baking Day' })}
                     >
-                      <Settings size={13} />
+                      <Calendar size={13} />
                     </button>
                     <button
                       onClick={() => {

@@ -245,45 +245,45 @@ export default function SettingsTab({
 
         {/* Staggered Porch Pickups Configuration Box */}
         {staggeredPickupsEnabled && (
-          <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-2xl space-y-3 animate-fade-in">
+          <div className="p-4 bg-slate-800 dark:bg-amber-950/30 border border-amber-200/20 dark:border-amber-800/40 rounded-2xl space-y-3 animate-fade-in">
             <div className="flex items-center gap-2">
               <span className="text-base">🏡</span>
-              <span className="text-xs font-black text-amber-900 dark:text-amber-300 uppercase tracking-wider">
+              <span className="text-xs font-black text-amber-200 dark:text-amber-300 uppercase tracking-wider">
                 Porch Pickup Windows & Capacity Configuration
               </span>
             </div>
             
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-slate-200 uppercase block mb-1">
                   Start Window
                 </label>
                 <input
                   type="time"
                   defaultValue={localStorage.getItem('pickupStartTime') || '09:00'}
                   onChange={(e) => localStorage.setItem('pickupStartTime', e.target.value)}
-                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+                  className="text-slate-200 w-full text-xs p-2 rounded-xl border border-slate-900 dark:border-slate-800 bg-slate-900 dark:bg-slate-950 font-bold"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-slate-200 uppercase block mb-1">
                   End Window
                 </label>
                 <input
                   type="time"
                   defaultValue={localStorage.getItem('pickupEndTime') || '12:00'}
                   onChange={(e) => localStorage.setItem('pickupEndTime', e.target.value)}
-                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+                  className="text-slate-200 w-full text-xs p-2 rounded-xl border border-slate-900 dark:border-slate-800 bg-slate-900 dark:bg-slate-950 font-bold"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-slate-200 uppercase block mb-1">
                   Slot Interval
                 </label>
                 <select
                   defaultValue={localStorage.getItem('pickupSlotInterval') || '15'}
                   onChange={(e) => localStorage.setItem('pickupSlotInterval', e.target.value)}
-                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold"
+                  className="text-slate-200 w-full text-xs p-2 rounded-xl border border-slate-900 dark:border-slate-800 bg-slate-900 dark:bg-slate-950 font-bold"
                 >
                   <option value="15">15 Minutes</option>
                   <option value="30">30 Minutes</option>
@@ -291,7 +291,7 @@ export default function SettingsTab({
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-slate-200 uppercase block mb-1">
                   Max Orders / Slot
                 </label>
                 <input
@@ -300,19 +300,19 @@ export default function SettingsTab({
                   max="20"
                   defaultValue={localStorage.getItem('pickupMaxPerSlot') || '3'}
                   onChange={(e) => localStorage.setItem('pickupMaxPerSlot', e.target.value)}
-                  className="w-full text-xs p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 font-bold text-center"
+                  className="text-slate-200 w-full text-xs p-2 rounded-xl border border-slate-900 dark:border-slate-800 bg-slate-900 dark:bg-slate-950 font-bold text-center"
                 />
               </div>
             </div>
-            <p className="text-[10px] text-amber-800/80 dark:text-amber-400/80 italic">
+            <p className="text-[10px] text-amber-400/70 dark:text-amber-400/80 italic">
               ℹ️ Pickup slots are automatically generated for customers during order checkout based on these intervals (e.g. 09:00 - 09:15, 09:15 - 09:30).
             </p>
           </div>
         )}
 
         {cottageFoodEnabled && (
-          <div className="p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 rounded-2xl space-y-2 animate-fade-in">
-            <span className="text-[10px] font-black text-amber-800 dark:text-amber-400 uppercase tracking-widest block">
+          <div className="p-3.5 bg-slate-800 dark:bg-amber-950/30 border border-amber-200/20 dark:border-amber-800/40 rounded-2xl space-y-2 animate-fade-in">
+            <span className="text-[10px] font-black text-amber-200 dark:text-amber-400 uppercase tracking-widest block">
               Cottage Food Operation Registration / License ID
             </span>
             <input
@@ -323,7 +323,7 @@ export default function SettingsTab({
                 localStorage.setItem('cottageLicenseId', e.target.value);
               }}
               placeholder="e.g. CFO-12345-HR or Home Bakery Permit #"
-              className="w-full text-xs p-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-950 font-mono font-bold text-slate-800 dark:text-slate-100"
+              className="w-full text-xs p-2 rounded-xl border border-slate-900 dark:border-amber-800 bg-slate-900 dark:bg-slate-950 font-mono font-bold text-slate-200 dark:text-slate-100"
             />
           </div>
         )}
