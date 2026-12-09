@@ -22,69 +22,6 @@ import {
   Check
 } from 'lucide-react';
 
-const generateUpcomingDates = (bakingDays = ['Tuesday', 'Saturday'], count = 6, leadTimeHours = 72, bakeTimeOfDay = '06:00', seasons = []) => {
-  const result = [];
-  const daysMap = {
-    'Sunday': 0,
-    'Monday': 1,
-    'Tuesday': 2,
-    'Wednesday': 3,
-    'Thursday': 4,
-    'Friday': 5,
-    'Saturday': 6
-  };
-  
-  let current = new Date();
-
-  for (let i = 0; i < 30 && result.length < count; i++) {
-    // Format date as YYYY-MM-DD
-    const yearStr = current.getFullYear();
-    const monthStr = String(current.getMonth() + 1).padStart(2, '0');
-    const dateStr = String(current.getDate()).padStart(2, '0');
-    const isoDateStr = `${yearStr}-${monthStr}-${dateStr}`;
-
-    // Find if there is an active season covering this date
-    let activeSeason = null;
-    if (seasons && seasons.length > 0) {
-      activeSeason = seasons.find(s => s.startDate <= isoDateStr && isoDateStr <= s.endDate);
-    }
-
-    let activeBakingDays = bakingDays;
-    let activeBakeTime = bakeTimeOfDay;
-    let activeCutoff = leadTimeHours;
-
-    if (activeSeason) {
-      activeBakingDays = activeSeason.bakingDays || [];
-      activeBakeTime = activeSeason.bakeTime || bakeTimeOfDay;
-      if (activeSeason.cutoffHours !== undefined && activeSeason.cutoffHours !== null && activeSeason.cutoffHours !== '') {
-        activeCutoff = parseInt(activeSeason.cutoffHours, 10);
-      }
-    }
-
-    const targetDays = activeBakingDays.map(d => daysMap[d]).filter(d => d !== undefined);
-    const dayOfWeek = current.getDay();
-
-    if (targetDays.includes(dayOfWeek)) {
-      let startHours = 6;
-      let startMinutes = 0;
-      if (activeBakeTime && activeBakeTime.includes(':')) {
-        const parts = activeBakeTime.split(':');
-        startHours = parseInt(parts[0], 10) || 6;
-        startMinutes = parseInt(parts[1], 10) || 0;
-      }
-
-      const bakeStart = new Date(current.getFullYear(), current.getMonth(), current.getDate(), startHours, startMinutes, 0, 0);
-      const deadline = new Date(bakeStart.getTime() - activeCutoff * 60 * 60 * 1000);
-
-      if (new Date() < deadline) {
-        result.push(new Date(bakeStart));
-      }
-    }
-    current.setDate(current.getDate() + 1);
-  }
-  return result;
-};
-
 const formatBakingDate = (dateObj, lang = 'en') => {
   const locales = {
     'en': 'en-US',
@@ -135,6 +72,7 @@ export default function CustomerDashboard() {
   const [bakingDays, setBakingDays] = useState(['Tuesday', 'Saturday']);
   const [bakingSeasons, setBakingSeasons] = useState([]);
   const [upcomingDates, setUpcomingDates] = useState([]);
+  const [availabilityMode, setAvailabilityMode] = useState('OPEN_SLOTS');
   const [saveAsStandingOrder, setSaveAsStandingOrder] = useState(false);
   const [leadTimeHours, setLeadTimeHours] = useState(72);
   const [bakeTimeOfDay, setBakeTimeOfDay] = useState('06:00');
@@ -277,32 +215,13 @@ export default function CustomerDashboard() {
         if (data.settings && data.settings.bakingDays) {
           const parsed = JSON.parse(data.settings.bakingDays);
           setBakingDays(parsed);
-          const dates = generateUpcomingDates(parsed, 6, hours, bakeTime, activeSeasons);
-          setUpcomingDates(dates);
-          if (dates.length > 0) {
-            setSelectedSlot(dates[0].toISOString().split('T')[0]);
-          }
+          // Availability is authoritative from /api/menu/current.
         } else {
-          const dates = generateUpcomingDates(['Tuesday', 'Saturday'], 6, hours, bakeTime, activeSeasons);
-          setUpcomingDates(dates);
-          if (dates.length > 0) {
-            setSelectedSlot(dates[0].toISOString().split('T')[0]);
-          }
         }
       } else {
-        const dates = generateUpcomingDates(['Tuesday', 'Saturday'], 6, 72, '06:00', []);
-        setUpcomingDates(dates);
-        if (dates.length > 0) {
-          setSelectedSlot(dates[0].toISOString().split('T')[0]);
-        }
       }
     } catch (err) {
       console.error('Error fetching settings:', err);
-      const dates = generateUpcomingDates(['Tuesday', 'Saturday'], 6, 72, '06:00', []);
-      setUpcomingDates(dates);
-      if (dates.length > 0) {
-        setSelectedSlot(dates[0].toISOString().split('T')[0]);
-      }
     }
   };
 
@@ -347,7 +266,8 @@ export default function CustomerDashboard() {
         setShowCreateSubModal(false);
         setCreateSubVariantId('');
         setCreateSubQuantity(1);
-        fetchStandingOrders();
+        await fetchStandingOrders();
+        if (typeof fetchOrders === 'function') await fetchOrders();
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to create subscription');
@@ -360,7 +280,7 @@ export default function CustomerDashboard() {
   const handleOpenRescheduleModal = (so) => {
     setEditingRescheduleSub(so);
     const parts = (so.pickupSlot || '').split(' ');
-    const day = parts[0] && ['Tuesday', 'Thursday', 'Saturday'].includes(parts[0]) ? parts[0] : 'Tuesday';
+    const day = parts[0] && bakingDays.includes(parts[0]) ? parts[0] : (bakingDays[0] || 'Tuesday');
     const time = parts.slice(1).join(' ') || '09:00 - 10:30';
     setRescheduleDay(day);
     setRescheduleTimeSlot(time);
@@ -395,6 +315,16 @@ export default function CustomerDashboard() {
       if (res.ok) {
         const data = await res.json();
         setMenu(data);
+        const availability = data.availability;
+        if (availability) {
+          const dates = (availability.slots || []).map(slot => {
+            const [year, month, day] = slot.date.split('-').map(Number);
+            return { date: new Date(year, month - 1, day, 12), ...slot };
+          });
+          setUpcomingDates(dates.map(slot => slot.date));
+          setAvailabilityMode(availability.mode);
+          setSelectedSlot(dates[0]?.date ? `${dates[0].date.getFullYear()}-${String(dates[0].date.getMonth() + 1).padStart(2, '0')}-${String(dates[0].date.getDate()).padStart(2, '0')}` : '');
+        }
       }
     } catch (err) {
       console.error('Error fetching menu:', err);
@@ -484,6 +414,10 @@ export default function CustomerDashboard() {
     setErrorMessage('');
     setOrderMessage('');
 
+    if (!selectedSlot) {
+      setErrorMessage(t('noSchedulableBaking', { defaultValue: 'The bakery has no schedulable baking date right now.' }));
+      return;
+    }
     if (closedDates.includes(selectedSlot)) {
       setErrorMessage(t('dateFullyBooked', { defaultValue: 'This date is fully booked. Please select another slot.' }));
       return;
@@ -516,7 +450,7 @@ export default function CustomerDashboard() {
                 body: JSON.stringify({
                   productVariantId: item.variant.id,
                   quantity: item.quantity,
-                  pickupSlot: selectedSlot
+                  pickupSlot: `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(`${selectedSlot}T12:00:00`).getDay()]} ${bakeTimeOfDay}`
                 })
               })
             ));
@@ -885,15 +819,18 @@ export default function CustomerDashboard() {
                         <select
                           value={selectedSlot}
                           onChange={(e) => setSelectedSlot(e.target.value)}
+                          disabled={upcomingDates.length === 0}
                           className="w-full text-xs p-2.5 border rounded-xl dark:bg-slate-900 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-slate-100 font-semibold"
                         >
+                          {upcomingDates.length === 0 && <option value="">{t('noSchedulableBaking', { defaultValue: 'No schedulable baking is available' })}</option>}
                           {upcomingDates.map((date) => {
-                            const yyyymmdd = date.toISOString().split('T')[0];
+                            const yyyymmdd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
                             const isClosed = closedDates.includes(yyyymmdd);
                             return (
                               <option key={yyyymmdd} value={yyyymmdd} disabled={isClosed}>
                                 {formatBakingDate(date, currentLanguage)}
                                 {isClosed ? ` ${t('fullyBookedSuffix', { defaultValue: '(Fully Booked)' })}` : ''}
+                                {availabilityMode === 'NEXT_BAKING' ? ` ${t('nextBakingFallback', { defaultValue: '(next baking)' })}` : ''}
                               </option>
                             );
                           })}
@@ -1291,7 +1228,10 @@ export default function CustomerDashboard() {
                     </p>
                   </div>
                   <button
-                    onClick={() => setShowCreateSubModal(true)}
+                    onClick={() => {
+                      setCreateSubDay(bakingDays[0] || 'Tuesday');
+                      setShowCreateSubModal(true);
+                    }}
                     className="flex items-center gap-1.5 px-3 py-2 bg-bakery-500 hover:bg-bakery-600 text-white text-xs font-bold rounded-xl shadow transition"
                   >
                     <Plus size={14} />
@@ -1359,6 +1299,20 @@ export default function CustomerDashboard() {
                                 <span>{t('quantityLabel', { defaultValue: 'Quantity' })}:</span>
                                 <span className="font-black text-slate-800 dark:text-slate-200 font-mono">{so.quantity}x</span>
                               </div>
+                              {so.nextPickupDate && (
+                                <div className="text-[10px] font-semibold text-slate-500">
+                                  {t('nextSubscriptionBaking', { defaultValue: 'Next baking' })}: {formatSlotLabel(so.nextPickupDate)}
+                                </div>
+                              )}
+                              {['BLOCKED_BY_MENU', 'BATCH_CLOSED', 'SCHEDULE_DISABLED'].includes(so.generationStatus) && (
+                                <div className="rounded-lg bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
+                                  {so.generationStatus === 'BLOCKED_BY_MENU'
+                                    ? t('subscriptionBlockedMenu', { defaultValue: 'This item is not included in the published weekly menu.' })
+                                    : so.generationStatus === 'BATCH_CLOSED'
+                                      ? t('subscriptionBatchClosed', { defaultValue: 'The next batch is closed; no new weekly order was created.' })
+                                      : t('subscriptionScheduleDisabled', { defaultValue: 'This recurring baking day is no longer enabled.' })}
+                                </div>
+                              )}
                             </div>
                           </div>
 
@@ -1495,17 +1449,14 @@ export default function CustomerDashboard() {
                           </select>
                         </div>
 
-                        {/* Weekly Baking Day Selection (Tuesday, Thursday, Saturday) */}
+                        {/* Weekly Baking Day Selection */}
                         <div>
                           <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5 uppercase tracking-wider">
                             2. {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
                           </label>
                           <div className="grid grid-cols-3 gap-2">
-                            {[
-                              { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞', badge: 'Mid-week' },
-                              { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖', badge: 'Fresh' },
-                              { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨', badge: 'Weekend' }
-                            ].map((dayObj) => {
+                            {bakingDays.map((day) => {
+                              const dayObj = { id: day, labelKey: day.toLowerCase(), defaultLabel: day, icon: '🍞', badge: 'Weekly bake' };
                               const isSelected = createSubDay === dayObj.id;
                               return (
                                 <button
@@ -1647,11 +1598,8 @@ export default function CustomerDashboard() {
                           1. {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
                         </label>
                         <div className="grid grid-cols-3 gap-2">
-                          {[
-                            { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞' },
-                            { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖' },
-                            { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨' }
-                          ].map((dayObj) => {
+                          {bakingDays.map(day => {
+                            const dayObj = { id: day, labelKey: day.toLowerCase(), defaultLabel: day, icon: '🍞' };
                             const isSelected = rescheduleDay === dayObj.id;
                             return (
                               <button
@@ -1902,15 +1850,18 @@ export default function CustomerDashboard() {
                   <select
                     value={selectedSlot}
                     onChange={(e) => setSelectedSlot(e.target.value)}
+                    disabled={upcomingDates.length === 0}
                     className="w-full text-xs p-2.5 border rounded-xl dark:bg-slate-900 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-slate-100 font-semibold"
                   >
+                    {upcomingDates.length === 0 && <option value="">{t('noSchedulableBaking', { defaultValue: 'No schedulable baking is available' })}</option>}
                     {upcomingDates.map((date) => {
-                      const yyyymmdd = date.toISOString().split('T')[0];
+                      const yyyymmdd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
                       const isClosed = closedDates.includes(yyyymmdd);
                       return (
                         <option key={yyyymmdd} value={yyyymmdd} disabled={isClosed}>
                           {formatBakingDate(date, currentLanguage)}
                           {isClosed ? ` ${t('fullyBookedSuffix', { defaultValue: '(Fully Booked)' })}` : ''}
+                          {availabilityMode === 'NEXT_BAKING' ? ` ${t('nextBakingFallback', { defaultValue: '(next baking)' })}` : ''}
                         </option>
                       );
                     })}

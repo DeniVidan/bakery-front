@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import OverviewTab from './AdminDashboard/ModernOverviewTab';
 import SettingsTab from './AdminDashboard/SettingsTab';
 import OrdersTab from './AdminDashboard/OrdersTab';
+import RecipeComponentsEditor from './RecipeComponentsEditor';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { 
@@ -626,6 +627,29 @@ export default function AdminDashboard() {
     const list = [...newProduct.variants];
     list[variantIdx].recipe.extraIngredients = list[variantIdx].recipe.extraIngredients.filter((_, idx) => idx !== extraIdx);
     setNewProduct({ ...newProduct, variants: list });
+  };
+
+  const recipeToComponents = (recipe) => {
+    const flour = parseFloat(recipe.flour) || 0;
+    const breakdown = recipe.floursBreakdown || [];
+    const flourIngredients = breakdown.length > 0
+      ? breakdown.filter(item => item.name).map(item => ({
+          name: item.name,
+          grams: Math.round(flour * (parseFloat(item.percentage) || 0)) / 100,
+          type: 'flour'
+        }))
+      : (flour > 0 ? [{ name: 'Bread Flour', grams: flour, type: 'flour' }] : []);
+    return [{
+      name: 'Dough',
+      starterName: recipe.starterName || 'default',
+      ingredients: [
+        ...flourIngredients,
+        ...((parseFloat(recipe.water) || 0) > 0 ? [{ name: 'Water', grams: recipe.water, type: 'water' }] : []),
+        ...((parseFloat(recipe.salt) || 0) > 0 ? [{ name: 'Salt', grams: recipe.salt, type: 'salt' }] : []),
+        ...((parseFloat(recipe.starter) || 0) > 0 ? [{ name: 'Starter', grams: recipe.starter, type: 'starter' }] : []),
+        ...(recipe.extraIngredients || []).filter(item => item.name).map(item => ({ name: item.name, grams: item.grams, type: 'other' }))
+      ]
+    }];
   };
 
   const formatSlotLabel = (slotStr) => {
@@ -1904,6 +1928,13 @@ export default function AdminDashboard() {
           return;
         }
       }
+      if (Array.isArray(v.recipe?.components) && v.recipe.components.some(component =>
+        !String(component.name || '').trim() ||
+        !Array.isArray(component.ingredients) || component.ingredients.length === 0 ||
+        component.ingredients.some(ingredient => !String(ingredient.name || '').trim() || Number(ingredient.grams) < 0))) {
+        setErrorMessage(`Every recipe component and ingredient for size "${v.size}" needs a name and non-negative weight.`);
+        return;
+      }
     }
 
     const cleanedProduct = JSON.parse(JSON.stringify(newProduct));
@@ -1924,7 +1955,15 @@ export default function AdminDashboard() {
           ...ext,
           grams: (ext.grams === '' || isNaN(parseFloat(ext.grams))) ? 0.0 : parseFloat(ext.grams)
         }));
-
+        const components = Array.isArray(v.recipe.components) ? v.recipe.components.map(component => ({
+          ...component,
+          name: String(component.name || '').trim(),
+          ingredients: (component.ingredients || []).map(ingredient => ({
+            ...ingredient,
+            name: String(ingredient.name || '').trim(),
+            grams: (ingredient.grams === '' || isNaN(parseFloat(ingredient.grams))) ? 0 : parseFloat(ingredient.grams)
+          }))
+        })) : [];
         return {
           ...v,
           price: priceVal,
@@ -1935,7 +1974,8 @@ export default function AdminDashboard() {
             salt: saltVal,
             starter: starterVal,
             floursBreakdown,
-            extraIngredients
+            extraIngredients,
+            components
           }
         };
       }
@@ -1977,6 +2017,7 @@ export default function AdminDashboard() {
                 }
               });
             }
+
             if (v.recipe.extraIngredients) {
               v.recipe.extraIngredients.forEach(ext => {
                 if (ext.name && ext.name.trim()) {
@@ -1988,6 +2029,19 @@ export default function AdminDashboard() {
                 }
               });
             }
+            (v.recipe.components || []).forEach(component => (component.ingredients || []).forEach(ingredient => {
+              if (ingredient.name && ingredient.name.trim()) {
+                const name = ingredient.name.trim();
+                if (updatedStock[name] === undefined) {
+                  updatedStock[name] = 0.0;
+                  stockChanged = true;
+                }
+                if (ingredient.type === 'flour' && !updatedFlours.includes(name)) {
+                  updatedFlours.push(name);
+                  floursChanged = true;
+                }
+              }
+            }));
           }
         });
 
@@ -2011,7 +2065,9 @@ export default function AdminDashboard() {
         const err = await res.json();
         setErrorMessage(err.error || 'Failed to save product');
       }
-    } catch (err) {}
+    } catch (err) {
+      setErrorMessage(err.message || 'Could not save product.');
+    }
   };
 
   const handleEditProductClick = (prod) => {
@@ -2030,7 +2086,8 @@ export default function AdminDashboard() {
           starter: v.recipe.starter,
           starterName: v.recipe.starterName || 'default',
           extraIngredients: typeof v.recipe.extraIngredients === 'string' ? JSON.parse(v.recipe.extraIngredients) : (v.recipe.extraIngredients || []),
-          floursBreakdown: typeof v.recipe.floursBreakdown === 'string' ? JSON.parse(v.recipe.floursBreakdown) : (v.recipe.floursBreakdown || [])
+          floursBreakdown: typeof v.recipe.floursBreakdown === 'string' ? JSON.parse(v.recipe.floursBreakdown) : (v.recipe.floursBreakdown || []),
+          components: typeof v.recipe.components === 'string' ? JSON.parse(v.recipe.components) : (v.recipe.components || [])
         } : { flour: 0, water: 0, salt: 0, starter: 0, extraIngredients: [], floursBreakdown: [], starterName: 'default' }
       }))
     });
@@ -2218,6 +2275,17 @@ export default function AdminDashboard() {
                   set.add(ex.name);
                 }
               });
+            }
+            let components = [];
+            try {
+              components = typeof v.recipe.components === 'string'
+                ? JSON.parse(v.recipe.components)
+                : (v.recipe.components || []);
+            } catch (e) {}
+            if (Array.isArray(components)) {
+              components.forEach(component => (component.ingredients || []).forEach(ingredient => {
+                if (ingredient.name) set.add(ingredient.name);
+              }));
             }
           }
         });
@@ -2970,8 +3038,12 @@ export default function AdminDashboard() {
       });
       if (res.ok) {
         const data = await res.json();
-        setStatusMsg(`Successfully generated ${data.generatedCount} normal orders from active weekly subscriptions!`);
-        fetchOrders();
+        const count = data.count !== undefined ? data.count : (data.generatedCount || 0);
+        setStatusMsg(data.message || `Processed subscriptions and generated ${count} order(s)!`);
+        await fetchStandingOrders();
+        await fetchOrders();
+        await fetchBatches();
+        if (typeof fetchCalculations === 'function') await fetchCalculations();
       } else {
         const err = await res.json();
         setErrorMessage(err.error || 'Failed to generate weekly standing orders.');
@@ -3044,7 +3116,10 @@ export default function AdminDashboard() {
         setAssignUserId('');
         setAssignVariantId('');
         setAssignSelectedItems([]);
-        fetchStandingOrders();
+        await fetchStandingOrders();
+        await fetchOrders();
+        await fetchBatches();
+        if (typeof fetchCalculations === 'function') await fetchCalculations();
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to assign subscription');
@@ -3057,7 +3132,7 @@ export default function AdminDashboard() {
   const handleOpenRescheduleModal = (so) => {
     setEditingRescheduleSub(so);
     const parts = (so.pickupSlot || '').split(' ');
-    const day = parts[0] && ['Tuesday', 'Thursday', 'Saturday'].includes(parts[0]) ? parts[0] : 'Tuesday';
+    const day = parts[0] && bakingDays.includes(parts[0]) ? parts[0] : (bakingDays[0] || 'Tuesday');
     const time = parts.slice(1).join(' ') || '09:00 - 10:30';
     setRescheduleDay(day);
     setRescheduleTimeSlot(time);
@@ -3076,7 +3151,10 @@ export default function AdminDashboard() {
       if (res.ok) {
         setStatusMsg(t('subscriptionRescheduled', { defaultValue: 'Pickup slot rescheduled.' }));
         setEditingRescheduleSub(null);
-        fetchStandingOrders();
+        await fetchStandingOrders();
+        await fetchOrders();
+        await fetchBatches();
+        if (typeof fetchCalculations === 'function') await fetchCalculations();
       } else {
         const data = await res.json();
         alert(data.error || 'Failed to reschedule subscription');
@@ -3104,6 +3182,9 @@ export default function AdminDashboard() {
           if (fb.name) existingFloursSet.add(fb.name);
         });
       }
+      (v.recipe?.components || []).forEach(component => (component.ingredients || []).forEach(ingredient => {
+        if (ingredient.type === 'flour' && ingredient.name) existingFloursSet.add(ingredient.name);
+      }));
     });
   });
 
@@ -3112,6 +3193,9 @@ export default function AdminDashboard() {
     v.recipe?.floursBreakdown?.forEach(fb => {
       if (fb.name) existingFloursSet.add(fb.name);
     });
+    (v.recipe?.components || []).forEach(component => (component.ingredients || []).forEach(ingredient => {
+      if (ingredient.type === 'flour' && ingredient.name) existingFloursSet.add(ingredient.name);
+    }));
   });
 
   // Include session flours
@@ -3155,6 +3239,9 @@ export default function AdminDashboard() {
             if (ex && ex.name) extrasSet.add(ex.name);
           });
         }
+        (v.recipe?.components || []).forEach(component => (component.ingredients || []).forEach(ingredient => {
+          if (ingredient.type === 'other' && ingredient.name) extrasSet.add(ingredient.name);
+        }));
       });
     });
 
@@ -3163,6 +3250,9 @@ export default function AdminDashboard() {
       v.recipe?.extraIngredients?.forEach(ex => {
         if (ex && ex.name) extrasSet.add(ex.name);
       });
+      (v.recipe?.components || []).forEach(component => (component.ingredients || []).forEach(ingredient => {
+        if (ingredient.type === 'other' && ingredient.name) extrasSet.add(ingredient.name);
+      }));
     });
 
     return Array.from(extrasSet).filter(Boolean);
@@ -3709,6 +3799,32 @@ export default function AdminDashboard() {
                             />
                           </div>
 
+                          {(variant.recipe.components || []).length > 0 ? (
+                            <RecipeComponentsEditor
+                              components={variant.recipe.components}
+                              starters={starters}
+                              t={t}
+                              onChange={(components) => {
+                                const list = [...newProduct.variants];
+                                list[idx].recipe.components = components;
+                                setNewProduct({ ...newProduct, variants: list });
+                              }}
+                            />
+                          ) : (
+                            <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const list = [...newProduct.variants];
+                              list[idx].recipe.components = recipeToComponents(list[idx].recipe);
+                              setBakersPercentages(prev => ({ ...prev, enabled: false }));
+                              setNewProduct({ ...newProduct, variants: list });
+                            }}
+                            className="col-span-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400/60 bg-amber-500/5 px-3 py-2 text-[10px] font-bold text-amber-700 transition hover:bg-amber-500/10 dark:text-amber-300"
+                          >
+                            <Plus size={12} /> Use named recipe components (Dough, Filling, Cream...)
+                          </button>
+
                           <div>
                             <label className="text-[9px] text-slate-400 font-bold block mb-1">{t('flourLabel')}</label>
                             <input
@@ -4083,6 +4199,8 @@ export default function AdminDashboard() {
                               )
                             )}
                           </div>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -4150,8 +4268,26 @@ export default function AdminDashboard() {
                           (() => {
                             const flours = typeof v.recipe.floursBreakdown === 'string' ? JSON.parse(v.recipe.floursBreakdown) : (v.recipe.floursBreakdown || []);
                             const extras = typeof v.recipe.extraIngredients === 'string' ? JSON.parse(v.recipe.extraIngredients) : (v.recipe.extraIngredients || []);
+                            const components = typeof v.recipe.components === 'string' ? JSON.parse(v.recipe.components) : (v.recipe.components || []);
                             return (
                               <div>
+                                {components.length > 0 && (
+                                  <div className="mb-2 space-y-2">
+                                    {components.map((component, componentIndex) => (
+                                      <div key={componentIndex} className="rounded-xl border border-amber-200/60 bg-amber-50/40 p-2 dark:border-amber-500/20 dark:bg-amber-950/10">
+                                        <p className="mb-1 text-[9px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">{component.name}</p>
+                                        <div className="flex flex-wrap gap-1">
+                                          {(component.ingredients || []).map((ingredient, ingredientIndex) => (
+                                            <span key={ingredientIndex} className="rounded-md bg-white/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                                              {ingredient.name}: {ingredient.grams}g
+                                            </span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    ))}
+                                    <p className="text-[9px] font-bold text-slate-400">Compatibility totals</p>
+                                  </div>
+                                )}
                                 <div className="grid grid-cols-4 gap-2 text-[10px] font-semibold text-slate-500">
                                   <div>{t('flourText')}: <span className="font-bold text-slate-800 dark:text-slate-200">{v.recipe.flour}g</span></div>
                                   <div>{t('waterText')}: <span className="font-bold text-slate-800 dark:text-slate-200">{v.recipe.water}g</span></div>
@@ -5644,6 +5780,11 @@ export default function AdminDashboard() {
                                                 Slot: {ord.pickupSlot}
                                               </span>
                                             )}
+                                            {ord.source === 'SUBSCRIPTION' && (
+                                              <span className="text-[9px] text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300 px-2 py-0.5 rounded-full font-black uppercase">
+                                                🔁 Weekly
+                                              </span>
+                                            )}
                                           </div>
 
                                           <div className="flex items-center gap-2">
@@ -6158,6 +6299,14 @@ export default function AdminDashboard() {
                                     {t('skippedNextWeek', { defaultValue: 'Skipped Next Order' })}
                                   </span>
                                 )}
+                                {['BLOCKED_BY_MENU', 'BATCH_CLOSED', 'SCHEDULE_DISABLED'].includes(so.generationStatus) && (
+                                  <span className="text-[9px] px-2 py-0.5 rounded-full font-bold uppercase bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                                    {so.generationStatus.replaceAll('_', ' ')}
+                                  </span>
+                                )}
+                                {so.nextPickupDate && (
+                                  <span className="text-[9px] text-slate-500">Next: {formatSlotLabel(so.nextPickupDate)}</span>
+                                )}
                               </div>
                             </td>
                             <td className="p-4 text-right whitespace-nowrap">
@@ -6417,11 +6566,8 @@ export default function AdminDashboard() {
                             3. {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
                           </label>
                           <div className="grid grid-cols-3 gap-2">
-                            {[
-                              { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞', badge: 'Mid-week' },
-                              { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖', badge: 'Fresh' },
-                              { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨', badge: 'Weekend' }
-                            ].map((dayObj) => {
+                            {bakingDays.map(day => {
+                              const dayObj = { id: day, labelKey: day.toLowerCase(), defaultLabel: day, icon: '🍞', badge: 'Weekly bake' };
                               const isSelected = assignDay === dayObj.id;
                               return (
                                 <button
@@ -6539,11 +6685,8 @@ export default function AdminDashboard() {
                         {t('selectBakingDay', { defaultValue: 'Select Weekly Baking Day' })}
                       </label>
                       <div className="grid grid-cols-3 gap-2">
-                        {[
-                          { id: 'Tuesday', labelKey: 'tuesday', defaultLabel: 'Tuesday', icon: '🍞' },
-                          { id: 'Thursday', labelKey: 'thursday', defaultLabel: 'Thursday', icon: '🥖' },
-                          { id: 'Saturday', labelKey: 'saturday', defaultLabel: 'Saturday', icon: '🥨' }
-                        ].map((dayObj) => {
+                        {bakingDays.map(day => {
+                          const dayObj = { id: day, labelKey: day.toLowerCase(), defaultLabel: day, icon: '🍞' };
                           const isSelected = rescheduleDay === dayObj.id;
                           return (
                             <button
