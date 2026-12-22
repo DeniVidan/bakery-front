@@ -7,6 +7,9 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('bakery_token') || null);
   const [user, setUser] = useState(null);
+  const [selectedBakeryId, setSelectedBakeryId] = useState(
+    localStorage.getItem('bakery_selected_workspace') || null
+  );
   const [loading, setLoading] = useState(true);
 
   // Sync token to LocalStorage
@@ -17,6 +20,11 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('bakery_token');
     }
   }, [token]);
+
+  useEffect(() => {
+    if (selectedBakeryId) localStorage.setItem('bakery_selected_workspace', selectedBakeryId);
+    else localStorage.removeItem('bakery_selected_workspace');
+  }, [selectedBakeryId]);
 
   // Fetch the logged-in user profile on load or token change
   useEffect(() => {
@@ -111,13 +119,17 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setToken(null);
     setUser(null);
+    setSelectedBakeryId(null);
   };
 
   // Helper to attach authorization header and automatically prepend base URL for relative paths
   const authFetch = async (url, options = {}) => {
-    const headers = options.headers || {};
+    const headers = new Headers(options.headers || {});
     if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    if (selectedBakeryId && user?.isPlatformOwner) {
+      headers.set('X-Bakery-Id', selectedBakeryId);
     }
 
     const finalUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
@@ -141,8 +153,12 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const switchBakery = (bakeryId) => {
+    setSelectedBakeryId(bakeryId || null);
+  };
+
   return (
-    <AuthContext.Provider value={{ token, user, loading, login, register, loginWithGoogleMock, logout, authFetch, refreshUser }}>
+    <AuthContext.Provider value={{ token, user, loading, login, register, loginWithGoogleMock, logout, authFetch, refreshUser, selectedBakeryId, switchBakery }}>
       {children}
     </AuthContext.Provider>
   );

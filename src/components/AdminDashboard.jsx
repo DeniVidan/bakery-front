@@ -133,7 +133,7 @@ const calculateBacktrackDeadline = (dayName, leadTime, bakeTimeOfDay = '06:00') 
 };
 
 export default function AdminDashboard() {
-  const { logout, authFetch } = useAuth();
+  const { user, logout, authFetch, refreshUser, selectedBakeryId, switchBakery } = useAuth();
   const { t, LanguageSwitcher, currentLanguage } = useLanguage();
   const [activeTab, setActiveTab] = useState('overview'); // overview | users | products | menu | orders | batches | printing | subscriptions
   
@@ -362,6 +362,110 @@ export default function AdminDashboard() {
   const [editingUser, setEditingUser] = useState(null);
   const [userProfileForm, setUserProfileForm] = useState({ name: '', email: '', password: '' });
   const [savingUserProfile, setSavingUserProfile] = useState(false);
+  const [bakeryProvisionForm, setBakeryProvisionForm] = useState({ name: '', ownerName: '', email: '', password: '' });
+  const [provisioningBakery, setProvisioningBakery] = useState(false);
+  const [provisionedBakeries, setProvisionedBakeries] = useState([]);
+  const [loadingBakeries, setLoadingBakeries] = useState(false);
+
+  const loadBakeries = async () => {
+    setLoadingBakeries(true);
+    try {
+      const res = await authFetch('/api/bakeries');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Unable to load workspaces');
+      setProvisionedBakeries(data.bakeries);
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setLoadingBakeries(false);
+    }
+  };
+
+  const updateWorkspaceStatus = async (bakery, suspended) => {
+    const res = await authFetch(`/api/bakeries/${bakery.id}/status`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ suspended }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to update workspace');
+    setStatusMsg(data.message);
+    await loadBakeries();
+  };
+
+  const updateOwnerStatus = async (bakery, suspended) => {
+    const res = await authFetch(`/api/bakeries/${bakery.id}/owner/status`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ suspended }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to update owner');
+    setStatusMsg(data.message);
+    await loadBakeries();
+  };
+
+  const deleteWorkspace = async (bakery) => {
+    const confirmationText = window.prompt(`PERMANENT deletion of "${bakery.name}" and ALL data. Type DELETE to continue:`);
+    if (confirmationText !== 'DELETE') return;
+    const res = await authFetch(`/api/bakeries/${bakery.id}`, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmPermanent: true, confirmationText }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to delete workspace');
+    setStatusMsg(data.message);
+    await loadBakeries();
+  };
+
+  const replaceOwner = async (bakery) => {
+    const ownerName = window.prompt('New owner name:');
+    if (!ownerName) return;
+    const email = window.prompt('New owner email:');
+    if (!email) return;
+    const password = window.prompt('Temporary password (at least 8 characters):');
+    if (!password || password.length < 8) throw new Error('Temporary password must contain at least 8 characters');
+    const res = await authFetch(`/api/bakeries/${bakery.id}/owner`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ownerName, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to add replacement owner');
+    setStatusMsg(data.message);
+    await loadBakeries();
+  };
+
+  const updateAccountOwnerStatus = async (bakery, account, suspended) => {
+    const res = await authFetch(`/api/bakeries/${bakery.id}/accounts/${account.id}/status`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ suspended }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Unable to update owner account');
+    setStatusMsg(data.message);
+    await loadBakeries();
+  };
+
+  const provisionBakery = async (event) => {
+    event.preventDefault();
+    setProvisioningBakery(true);
+    setErrorMessage('');
+    try {
+      const res = await authFetch('/api/bakeries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bakeryProvisionForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Unable to provision bakery workspace');
+      setProvisionedBakeries(current => [...current, data.bakery]);
+      setBakeryProvisionForm({ name: '', ownerName: '', email: '', password: '' });
+      setStatusMsg(`Workspace "${data.bakery.name}" created for ${data.admin.email}.`);
+      await loadBakeries();
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setProvisioningBakery(false);
+    }
+  };
   
   // Forms & Modal states
   const [showProductModal, setShowProductModal] = useState(false);
@@ -852,6 +956,24 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadAllData();
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!user?.isPlatformOwner) return;
+    loadBakeries();
+  }, [user?.isPlatformOwner]);
+
+  useEffect(() => {
+    if (!user?.isPlatformOwner || !selectedBakeryId) return;
+    let cancelled = false;
+    (async () => {
+      await refreshUser();
+      if (!cancelled) {
+        setSelectedBatch(null);
+        await loadAllData();
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedBakeryId]);
 
   const loadAllData = async () => {
     setLoading(true);
@@ -3273,10 +3395,26 @@ export default function AdminDashboard() {
               🍞
             </div>
             <div>
-              <h1 className="text-sm font-black text-white tracking-tight">Sourdough Rovinj</h1>
+              <h1 className="text-sm font-black text-white tracking-tight">{user?.bakery?.name || 'Bakery'}</h1>
               <p className="text-[10px] text-slate-400 font-medium">Operations workspace</p>
             </div>
           </div>
+          {user?.isPlatformOwner && provisionedBakeries.length > 0 && (
+            <div className="px-4 pt-4">
+              <label className="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-2">
+                Active workspace (platform owner)
+              </label>
+              <select
+                value={selectedBakeryId || user?.homeBakeryId || user?.bakery?.id || ''}
+                onChange={event => switchBakery(event.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-slate-800 px-3 py-2 text-[11px] font-bold text-white"
+              >
+                {provisionedBakeries.filter(b => !b.suspendedAt).map(bakery => (
+                  <option key={bakery.id} value={bakery.id}>{bakery.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Nav items */}
           <nav className="p-3 space-y-1.5">
@@ -3287,6 +3425,7 @@ export default function AdminDashboard() {
               { id: 'users', label: 'Customers & Loyalty', icon: Users },
               { id: 'finances', label: 'Finances & Analytics', icon: DollarSign },
               { id: 'settings', label: 'Bakery Settings', icon: Settings },
+              ...(user?.isPlatformOwner ? [{ id: 'workspaces', label: 'Bakery Workspaces', icon: Plus }] : []),
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id || 
@@ -3321,7 +3460,7 @@ export default function AdminDashboard() {
         <div className="p-4 border-t border-white/10 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="min-w-0">
-              <span className="text-xs font-bold block truncate text-slate-200">Sourdough Rovinj</span>
+              <span className="text-xs font-bold block truncate text-slate-200">{user?.bakery?.name || 'Bakery'}</span>
               <span className="text-[9px] uppercase tracking-wider text-bakery-400 font-bold">{t('bakeryOwner')}</span>
             </div>
             <button
@@ -3416,6 +3555,132 @@ export default function AdminDashboard() {
             </div>
           );
         })()}
+
+        {activeTab === 'workspaces' && user?.isPlatformOwner && (
+          <section className="max-w-3xl space-y-6">
+            <div>
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white">Bakery workspaces</h2>
+              <p className="mt-1 text-xs text-slate-500">Create a completely isolated workspace and its first administrator.</p>
+            </div>
+            <form onSubmit={provisionBakery} className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              {[
+                ['name', 'Bakery name'],
+                ['ownerName', 'Administrator name'],
+                ['email', 'Administrator email'],
+                ['password', 'Temporary password'],
+              ].map(([field, label]) => (
+                <label key={field} className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  {label}
+                  <input
+                    required
+                    minLength={field === 'password' ? 8 : undefined}
+                    type={field === 'email' ? 'email' : field === 'password' ? 'password' : 'text'}
+                    value={bakeryProvisionForm[field]}
+                    onChange={event => setBakeryProvisionForm(current => ({ ...current, [field]: event.target.value }))}
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </label>
+              ))}
+              <button disabled={provisioningBakery} className="rounded-xl bg-amber-500 px-4 py-3 text-xs font-black text-white disabled:opacity-50">
+                {provisioningBakery ? 'Creating workspace…' : 'Create bakery workspace'}
+              </button>
+            </form>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-black dark:text-white">All platform workspaces</h3>
+                  <p className="mt-1 text-[11px] text-slate-500">Suspension is reversible and retains data. Permanent deletion is separately confirmed.</p>
+                </div>
+                <button onClick={loadBakeries} disabled={loadingBakeries} className="text-xs font-bold text-amber-600">
+                  {loadingBakeries ? 'Loading…' : 'Refresh'}
+                </button>
+              </div>
+              <div className="space-y-3">
+                {provisionedBakeries.map(bakery => {
+                  const protectedWorkspace = bakery.id === 'default-bakery' || bakery.owner?.email?.toLowerCase() === 'admin@bakery.com';
+                  const suspended = Boolean(bakery.suspendedAt);
+                  const ownerSuspended = Boolean(bakery.owner?.suspendedAt);
+                  return (
+                    <div key={bakery.id} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="font-black text-slate-900 dark:text-white">{bakery.name}</div>
+                          <div className="text-[11px] text-slate-500">{bakery.owner?.name} · {bakery.owner?.email}</div>
+                          <div className="mt-2 text-[10px] text-slate-500">
+                            {bakery._count?.users || 0} accounts · {bakery._count?.products || 0} products · {bakery._count?.orders || 0} orders
+                          </div>
+                          <div className="mt-2 space-y-1 text-[10px] text-slate-500">
+                            {bakery.users?.map(account => (
+                              <div key={account.id} className="flex items-center justify-between gap-2">
+                                <span>
+                                  {account.email} · {account.role}
+                                  {account.suspendedAt ? ' · suspended' : ''}
+                                </span>
+                                {account.role === 'ADMIN' && !protectedWorkspace && (
+                                  <button
+                                    onClick={() => updateAccountOwnerStatus(bakery, account, !account.suspendedAt).catch(e => setErrorMessage(e.message))}
+                                    className="text-[9px] font-bold text-amber-600"
+                                  >
+                                    {account.suspendedAt ? 'Reactivate' : 'Suspend'}
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                          {(suspended || ownerSuspended) && <div className="mt-2 text-[10px] font-black uppercase text-rose-500">Suspended</div>}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {!suspended && (
+                            <button
+                              onClick={() => {
+                                switchBakery(bakery.id);
+                                setActiveTab('overview');
+                              }}
+                              className="rounded-lg bg-slate-800 px-3 py-2 text-[10px] font-bold text-white"
+                            >
+                              Open workspace
+                            </button>
+                          )}
+                          {!protectedWorkspace && (
+                            <>
+                              <button
+                                onClick={() => updateWorkspaceStatus(bakery, !suspended).catch(e => setErrorMessage(e.message))}
+                                className="rounded-lg bg-amber-500/15 px-3 py-2 text-[10px] font-bold text-amber-700"
+                              >
+                                {suspended ? 'Reactivate bakery' : 'Suspend bakery'}
+                              </button>
+                              <button
+                                onClick={() => updateOwnerStatus(bakery, !ownerSuspended).catch(e => setErrorMessage(e.message))}
+                                className="rounded-lg bg-blue-500/15 px-3 py-2 text-[10px] font-bold text-blue-700"
+                              >
+                                {ownerSuspended ? 'Reactivate owner' : 'Suspend owner'}
+                              </button>
+                              <button
+                                onClick={() => replaceOwner(bakery).catch(e => setErrorMessage(e.message))}
+                                className="rounded-lg bg-violet-500/15 px-3 py-2 text-[10px] font-bold text-violet-700"
+                              >
+                                Add / replace owner
+                              </button>
+                              <button
+                                onClick={() => deleteWorkspace(bakery).catch(e => setErrorMessage(e.message))}
+                                className="rounded-lg bg-rose-500/15 px-3 py-2 text-[10px] font-bold text-rose-700"
+                              >
+                                Permanently delete
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {!loadingBakeries && provisionedBakeries.length === 0 && (
+                  <p className="text-xs text-slate-500">No workspaces found.</p>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* 1. OVERVIEW SCREEN */}
         {activeTab === 'overview' && (

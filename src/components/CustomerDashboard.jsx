@@ -510,7 +510,7 @@ export default function CustomerDashboard() {
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-2xl">🍞</span>
           <div>
             <h1 className="text-sm sm:text-lg lg:text-xl font-black tracking-tight text-slate-950 dark:text-white">
-              {t('laPetiteFarine')}
+              {user?.bakery?.name || t('laPetiteFarine')}
             </h1>
             <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 hidden xs:block">{t('artisanMicrobakery', { defaultValue: 'Artisan Microbakery' })}</p>
           </div>
