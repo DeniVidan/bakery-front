@@ -113,6 +113,11 @@ export default function ModernOverviewTab({
   const [enableTempCalibrator, setEnableTempCalibrator] = useState(() => localStorage.getItem('enableTempCalibrator') === 'true');
   const [ambientTemp, setAmbientTemp] = useState(() => parseFloat(localStorage.getItem('ambientTemp')) || 21);
   const [enableRatioAutoCalc, setEnableRatioAutoCalc] = useState(() => localStorage.getItem('enableRatioAutoCalc') === 'true');
+  const [showFormulaSim, setShowFormulaSim] = useState(false);
+  const [simFlourKg, setSimFlourKg] = useState(10);
+  const [simHydration, setSimHydration] = useState(75);
+  const [simStarterPct, setSimStarterPct] = useState(20);
+  const [simSaltPct, setSimSaltPct] = useState(2);
   const [bulkTimerSeconds, setBulkTimerSeconds] = useState(null);
   const [finalTimerSeconds, setFinalTimerSeconds] = useState(null);
   const [bulkTimerActive, setBulkTimerActive] = useState(false);
@@ -185,13 +190,15 @@ export default function ModernOverviewTab({
     const totalTarget = scaledTarget + reserveVal;
     const parts = String(ratio).split(':').map(Number);
     const totalParts = (parts[0] || 1) + (parts[1] || 2) + (parts[2] || 2);
-    const neededAddition = Math.max(0, totalTarget - seedVal);
+    const idealSeed = Math.floor(totalTarget / 3);
+    const directSeed = seedVal > 0 ? Math.min(seedVal, idealSeed > 0 ? idealSeed : seedVal) : 0;
+    const neededAddition = Math.max(0, totalTarget - directSeed);
     const directFlour = Math.ceil(neededAddition / 2);
     const directWater = Math.ceil(neededAddition / 2);
     const autoSeed = Math.ceil((totalTarget / totalParts) * (parts[0] || 1));
     const autoFlour = Math.ceil((totalTarget / totalParts) * (parts[1] || 2));
     const autoWater = Math.ceil((totalTarget / totalParts) * (parts[2] || 2));
-    return { ...starter, activeName, profile, target, scaledTarget, seedVal, reserveVal, ratio, totalTarget, directFlour, directWater, autoSeed, autoFlour, autoWater };
+    return { ...starter, activeName, profile, target, scaledTarget, seedVal, reserveVal, ratio, totalTarget, directSeed, directFlour, directWater, autoSeed, autoFlour, autoWater };
   }).filter(plan => plan.target > 0);
 
   const mixingGroups = Object.values(productBreakdown.reduce((groups, item) => {
@@ -223,6 +230,11 @@ export default function ModernOverviewTab({
     return [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
   };
   const formatDuration = (hours) => `${Math.floor(hours)}h ${Math.round((hours - Math.floor(hours)) * 60)}m`;
+  const formulaFlour = simFlourKg * 1000;
+  const formulaWater = formulaFlour * simHydration / 100;
+  const formulaStarter = formulaFlour * simStarterPct / 100;
+  const formulaSalt = formulaFlour * simSaltPct / 100;
+  const formulaTotal = formulaFlour + formulaWater + formulaStarter + formulaSalt;
 
   return (
     <div className={`no-print animate-rise pb-8 ${isProMode ? 'space-y-4' : 'space-y-6'}`}>
@@ -235,6 +247,9 @@ export default function ModernOverviewTab({
           {!isProMode && <p className="mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">A clear view of what is baking, what needs attention, and what the next move is.</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setShowFormulaSim(!showFormulaSim)} className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+            {showFormulaSim ? 'Hide Formula Simulator' : 'Dough Formula Simulator'}
+          </button>
           <label className="relative">
             <span className="sr-only">Select batch</span>
             <select
@@ -261,6 +276,48 @@ export default function ModernOverviewTab({
           </button>
         </div>
       </header>
+
+      {showFormulaSim && (
+        <section className="saas-card space-y-5 p-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">Interactive Baker's Percentage & Hydration Simulator</h3>
+              <p className="mt-1 text-xs text-slate-500">Adjust flour and baker's percentages to estimate dough weight and loaf yield.</p>
+            </div>
+            <button type="button" onClick={() => setShowFormulaSim(false)} className="text-xs font-bold text-slate-500">Close</button>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['Total Flour Weight', simFlourKg, setSimFlourKg, 1, 50, 0.5, 'kg'],
+              ['Hydration', simHydration, setSimHydration, 60, 90, 1, '%'],
+              ['Levain / Starter', simStarterPct, setSimStarterPct, 10, 35, 1, '%'],
+              ['Salt', simSaltPct, setSimSaltPct, 1, 3.5, 0.1, '%']
+            ].map(([label, value, setValue, min, max, step, unit]) => (
+              <label key={label} className="space-y-2 rounded-xl border border-slate-200 p-3 text-xs font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                <span className="flex justify-between gap-2"><span>{label}</span><span>{value}{unit}</span></span>
+                <input type="range" min={min} max={max} step={step} value={value} onChange={event => setValue(Number(event.target.value))} className="saas-slider" />
+              </label>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[['Flour', formulaFlour], ['Water', formulaWater], ['Levain', formulaStarter], ['Salt', formulaSalt]].map(([label, grams]) => (
+              <div key={label} className="rounded-xl bg-slate-100 p-3 dark:bg-slate-800">
+                <span className="block text-xs font-bold text-slate-500">{label}</span>
+                <strong className="font-mono text-sm text-slate-900 dark:text-white">{label === 'Salt' ? `${grams} g` : `${(grams / 1000).toFixed(2)} kg`}</strong>
+                <span className="block text-xs text-slate-500">{(grams / formulaTotal * 100).toFixed(1)}% of dough</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
+            {(formulaTotal / 1000).toFixed(2)} kg total dough (~{(formulaTotal / 820).toFixed(1)} loaves @ 820g)
+          </p>
+          <div className="flex h-4 overflow-hidden rounded-full" aria-label="Dough composition">
+            {[[formulaFlour, 'bg-amber-500'], [formulaWater, 'bg-blue-500'], [formulaStarter, 'bg-orange-500'], [formulaSalt, 'bg-emerald-500']].map(([grams, color]) => (
+              <div key={color} className={color} style={{ width: `${grams / formulaTotal * 100}%` }} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {loading ? (
         <div className="flex min-h-[360px] items-center justify-center rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -365,7 +422,7 @@ export default function ModernOverviewTab({
               </div>
 
               {starterPlans.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No starter feeding is required for this plan.</p> : <div className="mt-5 space-y-4">{starterPlans.map(plan => {
-                const seed = enableRatioAutoCalc ? plan.autoSeed : plan.seedVal;
+                const seed = enableRatioAutoCalc ? plan.autoSeed : plan.directSeed;
                 const flour = enableRatioAutoCalc ? plan.autoFlour : plan.directFlour;
                 const water = enableRatioAutoCalc ? plan.autoWater : plan.directWater;
                 const total = seed + flour + water;
@@ -382,7 +439,7 @@ export default function ModernOverviewTab({
                     </div>
                     <div className="mt-4 grid grid-cols-3 gap-2"><div className="rounded-xl bg-white p-3 dark:bg-slate-900"><p className="text-[10px] font-bold uppercase text-slate-400">Seed</p><strong className="font-mono text-lg text-amber-600 dark:text-amber-300">{formatNumber(seed)} g</strong></div><div className="rounded-xl bg-white p-3 dark:bg-slate-900"><p className="text-[10px] font-bold uppercase text-slate-400">Flour</p><strong className="font-mono text-lg text-slate-900 dark:text-white">{formatNumber(flour)} g</strong></div><div className="rounded-xl bg-white p-3 dark:bg-slate-900"><p className="text-[10px] font-bold uppercase text-slate-400">Water</p><strong className="font-mono text-lg text-sky-600 dark:text-sky-300">{formatNumber(water)} g</strong></div></div>
                     {plan.profile.floursBreakdown?.length > 0 && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">{plan.profile.floursBreakdown.map(flourPart => <span key={flourPart.name}>{flourPart.name}: <strong className="font-mono">{formatNumber(Math.ceil(flour * (flourPart.percentage / 100)))} g</strong></span>)}</div>}
-                    <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-200">{enableRatioAutoCalc ? `Use ${formatNumber(seed)} g seed, ${formatNumber(flour)} g flour and ${formatNumber(water)} g water.` : plan.seedVal >= plan.totalTarget ? `Your ${formatNumber(plan.seedVal)} g seed already covers the target; no extra flour or water is required.` : `Add ${formatNumber(flour)} g flour and ${formatNumber(water)} g water to your ${formatNumber(plan.seedVal)} g seed.`} Total yield: <strong>{formatNumber(total)} g</strong>.</p>
+                    <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-200">{enableRatioAutoCalc ? `Use ${formatNumber(seed)} g seed, ${formatNumber(flour)} g flour and ${formatNumber(water)} g water.` : `Take ${formatNumber(seed)} g seed from the ${formatNumber(plan.seedVal)} g in your jar and add ${formatNumber(flour)} g flour and ${formatNumber(water)} g water. ${formatNumber(Math.max(0, plan.seedVal - seed))} g remains in the jar.`} Total yield: <strong>{formatNumber(total)} g</strong>.</p>
                   </div>
                 );
               })}</div>}

@@ -3383,20 +3383,23 @@ export default function AdminDashboard() {
   const availableExtras = getAvailableExtras();
 
   return (
-    <div className="min-h-screen md:h-screen bg-[#f5f2eb] dark:bg-slate-950 flex flex-col md:flex-row md:overflow-hidden">
+    <div className="min-h-screen md:h-screen bg-slate-50 dark:bg-slate-950 flex flex-col md:flex-row md:overflow-hidden font-sans">
       
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-72 md:h-screen md:sticky md:top-0 overflow-y-auto bg-[#242426] text-white flex flex-col justify-between shrink-0 border-r border-slate-800">
+      <aside className="w-full md:w-64 md:h-screen md:sticky md:top-0 overflow-y-auto bg-slate-950 text-white flex flex-col justify-between shrink-0 border-r border-slate-800/80 shadow-2xl z-30">
         <div>
-          {/* Logo */}
-          {/* Brand header */}
-          <div className="p-5 border-b border-white/10 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-lg">
-              🍞
-            </div>
-            <div>
-              <h1 className="text-sm font-black text-white tracking-tight">{user?.bakery?.name || 'Bakery'}</h1>
-              <p className="text-[10px] text-slate-400 font-medium">Operations workspace</p>
+          {/* Brand Logo Header */}
+          <div className="p-5 border-b border-slate-800/80 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20 border border-amber-400/30">
+                🍞
+              </div>
+              <div>
+                <h1 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                  {user?.bakery?.name || 'BakEngine'} <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30 font-mono font-bold">PRO</span>
+                </h1>
+                <p className="text-[10px] text-slate-400 font-medium">{t('adminCore', { defaultValue: 'Microbakery SaaS Engine' })}</p>
+              </div>
             </div>
           </div>
           {user?.isPlatformOwner && provisionedBakeries.length > 0 && (
@@ -3416,15 +3419,15 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {/* Nav items */}
+          {/* Navigation items */}
           <nav className="p-3 space-y-1.5">
             {[
-              { id: 'overview', label: 'Production & Batches', icon: BarChart4 },
-              { id: 'orders', label: 'Baking Orders & Packing', icon: FileText },
-              { id: 'products', label: 'Catalog & Subscriptions', icon: ChefHat },
-              { id: 'users', label: 'Customers & Loyalty', icon: Users },
-              { id: 'finances', label: 'Finances & Analytics', icon: DollarSign },
-              { id: 'settings', label: 'Bakery Settings', icon: Settings },
+              { id: 'overview', label: 'Production & Batches', icon: BarChart4, badge: null },
+              { id: 'orders', label: 'Baking Orders & Packing', icon: FileText, badge: orders?.length || null },
+              { id: 'products', label: 'Catalog & Subscriptions', icon: ChefHat, badge: null },
+              { id: 'users', label: 'Customers & Loyalty', icon: Users, badge: users?.length || null },
+              { id: 'finances', label: 'Finances & Analytics', icon: DollarSign, badge: null },
+              { id: 'settings', label: 'Bakery Settings', icon: Settings, badge: null },
               ...(user?.isPlatformOwner ? [{ id: 'workspaces', label: 'Bakery Workspaces', icon: Plus }] : []),
             ].map((tab) => {
               const Icon = tab.icon;
@@ -3442,42 +3445,56 @@ export default function AdminDashboard() {
                     setErrorMessage('');
                     setStatusMsg('');
                   }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 group relative ${
                     isActive
-                      ? 'bg-amber-500 text-white font-extrabold shadow-sm'
-                      : 'text-slate-400 hover:bg-white/10 hover:text-white'
+                      ? 'bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent text-amber-400 font-black border-l-4 border-amber-500 pl-3 shadow-sm'
+                      : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200 border-l-4 border-transparent'
                   }`}
                 >
-                  <Icon size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
-                  <span>{tab.label}</span>
+                  <div className="flex items-center gap-3">
+                    <Icon size={16} className={isActive ? 'text-amber-400' : 'text-slate-400 group-hover:text-slate-200'} />
+                    <span>{tab.label}</span>
+                  </div>
+                  {tab.badge && (
+                    <span className={`text-[9px] font-black font-mono px-2 py-0.5 rounded-full ${
+                      isActive ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                    }`}>
+                      {tab.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </nav>
         </div>
 
-        {/* User profile & exit */}
-        <div className="p-4 border-t border-white/10 flex flex-col gap-3">
+        {/* User profile & mode footer */}
+        <div className="p-4 border-t border-slate-800/80 bg-slate-950/80 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <span className="text-xs font-bold block truncate text-slate-200">{user?.bakery?.name || 'Bakery'}</span>
-              <span className="text-[9px] uppercase tracking-wider text-bakery-400 font-bold">{t('bakeryOwner')}</span>
+            <div className="min-w-0 flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-xs font-black text-amber-400">
+                {user?.name?.slice(0, 2)?.toUpperCase() || 'AD'}
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-black text-white block truncate">{user?.name || 'Bakery Admin'}</span>
+                <span className="text-[9px] uppercase tracking-wider text-amber-500 font-extrabold">{t('bakeryOwner', { defaultValue: 'Bakery Owner' })}</span>
+              </div>
             </div>
             <button
               onClick={logout}
-              className="p-2 rounded-xl bg-slate-800/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition"
+              className="p-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:bg-rose-500/20 hover:text-rose-400 hover:border-rose-500/30 transition"
               title={t('logout')}
             >
               <LogOut size={14} />
             </button>
           </div>
-          <div className="space-y-2 pt-1">
+          <div className="flex items-center gap-2 pt-1 border-t border-slate-900">
             <button
               onClick={() => handleToggleProMode()}
-              className={`w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all duration-200 border cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 border cursor-pointer ${
                 isProMode 
-                  ? 'bg-amber-500 text-white border-amber-400 shadow-sm' 
-                  : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
+                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
               }`}
             >
               {isProMode ? '⚡ Pro Mode Active' : '📖 Standard Mode'}
@@ -3490,7 +3507,7 @@ export default function AdminDashboard() {
       {/* Main container */}
       <main className="flex-1 md:h-screen md:overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-9">
         
-        {/* Floating Toast Notification Overlay to stop page layout shifting */}
+        {/* Floating Toast Notification Overlay */}
         <div className="fixed top-6 right-6 z-[9999] flex flex-col gap-3 max-w-sm w-full pointer-events-none no-print">
           {statusMsg && (
             <div className="p-4 bg-slate-900 text-slate-100 rounded-2xl text-xs font-semibold flex items-center gap-3 shadow-2xl animate-toast-slide-in border border-emerald-500/30 pointer-events-auto backdrop-blur-xl">
@@ -3728,17 +3745,29 @@ export default function AdminDashboard() {
 
         {/* 2. USER APPROVALS GRID */}
         {activeTab === 'users' && (
-          <div className="space-y-6 no-print">
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-800 dark:text-white">{t('customerRegApprovals')}</h2>
-              <p className="text-xs text-slate-500">{t('customerRegApprovalsDesc')}</p>
+          <div className="space-y-6 no-print animate-rise">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-4">
+              <div>
+                <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
+                  👥 {t('customerRegApprovals', { defaultValue: 'Customer Directory & Approvals' })}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                  {t('customerRegApprovalsDesc', { defaultValue: 'Manage customer account access, internal order conversions, and admin roles.' })}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-500 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm font-mono">
+                  Total Accounts: <strong className="text-amber-500 font-black">{users?.length || 0}</strong>
+                </span>
+              </div>
             </div>
 
-              <div className="rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden shadow-sm">
+            <div className="saas-card overflow-hidden shadow-xl border border-slate-200/80 dark:border-slate-800">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-800 text-white font-bold uppercase tracking-wider text-[10px]">
+                    <tr className="bg-slate-900 text-slate-300 font-black uppercase tracking-wider text-[10px] border-b border-slate-800">
                       <th className="p-4">{t('customerName')}</th>
                       <th className="p-4">{t('emailAddressTable')}</th>
                       <th className="p-4">{t('accessStatusTable')}</th>
@@ -3746,66 +3775,97 @@ export default function AdminDashboard() {
                       <th className="p-4 text-right">{t('actionPanelTable')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {users.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-200/40 dark:hover:bg-slate-900/20 transition">
-                        <td className="p-4 font-bold text-slate-800 dark:text-slate-100">{u.name}</td>
-                        <td className="p-4 font-mono text-slate-500 dark:text-slate-400">{u.email}</td>
-                        <td className="p-4">
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                            u.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' :
-                            u.status === 'REJECTED' ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' :
-                            'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                          }`}>
-                            {u.status}
-                          </span>
-                        </td>
-                        <td className="p-4">
-                          <span className={`text-[10px] uppercase font-bold tracking-wider ${u.role === 'ADMIN' ? 'text-bakery-600' : 'text-slate-400'}`}>
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="p-4 flex gap-1.5 justify-end">
-                          <button
-                            onClick={() => openUserProfileEditor(u)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 transition hover:border-amber-400 hover:text-amber-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                          >
-                            <Pencil size={12} /> Edit profile
-                          </button>
-                          {u.status !== 'APPROVED' && (
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white/60 dark:bg-slate-950/40">
+                    {users.map((u) => {
+                      const isInternalGuest = u.email && u.email.endsWith('@guest.bakery.internal');
+                      return (
+                        <tr key={u.id} className="hover:bg-slate-100/60 dark:hover:bg-slate-900/40 transition">
+                          <td className="p-4 font-black text-slate-800 dark:text-slate-100">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white font-extrabold flex items-center justify-center text-[10px] shadow-sm shrink-0 font-mono">
+                                {u.name ? u.name.slice(0, 2).toUpperCase() : 'CU'}
+                              </div>
+                              <div>
+                                <span className="block font-black text-slate-800 dark:text-slate-100">{u.name}</span>
+                                {isInternalGuest && (
+                                  <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
+                                    Internal Order Guest
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4 font-mono text-slate-500 dark:text-slate-400 text-xs">{u.email}</td>
+                          <td className="p-4">
+                            <span className={`text-[10px] px-2.5 py-1 rounded-full font-black uppercase tracking-wider flex items-center gap-1.5 w-fit ${
+                              u.status === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' :
+                              u.status === 'REJECTED' ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20' :
+                              'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
+                            }`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${
+                                u.status === 'APPROVED' ? 'bg-emerald-500' :
+                                u.status === 'REJECTED' ? 'bg-rose-500' : 'bg-amber-500 animate-pulse'
+                              }`} />
+                              {u.status}
+                            </span>
+                          </td>
+                          <td className="p-4">
+                            <span className={`text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded-md ${
+                              u.role === 'ADMIN' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20' : 'text-slate-400 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+                            }`}>
+                              {u.role}
+                            </span>
+                          </td>
+                          <td className="p-4 flex gap-1.5 justify-end items-center">
                             <button
-                              onClick={() => handleUserStatus(u.id, 'APPROVED')}
-                              className="px-2.5 py-1 bg-emerald-500 text-white rounded font-bold hover:bg-emerald-600 transition"
+                              onClick={() => openUserProfileEditor(u)}
+                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 transition hover:border-amber-400 hover:text-amber-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                             >
-                              {t('approve')}
+                              <Pencil size={12} /> Edit profile
                             </button>
-                          )}
-                          {u.status !== 'REJECTED' && (
-                            <button
-                              onClick={() => handleUserStatus(u.id, 'REJECTED')}
-                              className="px-2.5 py-1 bg-red-500 text-white rounded font-bold hover:bg-red-600 transition"
-                            >
-                              {t('reject')}
-                            </button>
-                          )}
-                          {u.role !== 'ADMIN' ? (
-                            <button
-                              onClick={() => handleUserRole(u.id, 'ADMIN')}
-                              className="px-2.5 py-1 bg-slate-700 text-white rounded font-bold hover:bg-slate-800 transition"
-                            >
-                              {t('makeAdmin')}
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleUserRole(u.id, 'CUSTOMER')}
-                              className="px-2.5 py-1 bg-slate-700 text-white rounded font-bold hover:bg-slate-800 transition"
-                            >
-                              {t('revokeAdmin')}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                            {isInternalGuest && (
+                              <button
+                                onClick={() => openUserProfileEditor(u)}
+                                className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-black text-[10px] uppercase tracking-wider transition shadow-sm cursor-pointer flex items-center gap-1"
+                              >
+                                🔑 Convert Account
+                              </button>
+                            )}
+                            {u.status !== 'APPROVED' && (
+                              <button
+                                onClick={() => handleUserStatus(u.id, 'APPROVED')}
+                                className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-[10px] transition shadow-sm cursor-pointer"
+                              >
+                                {t('approve')}
+                              </button>
+                            )}
+                            {u.status !== 'REJECTED' && (
+                              <button
+                                onClick={() => handleUserStatus(u.id, 'REJECTED')}
+                                className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-extrabold text-[10px] transition shadow-sm cursor-pointer"
+                              >
+                                {t('reject')}
+                              </button>
+                            )}
+                            {u.role !== 'ADMIN' ? (
+                              <button
+                                onClick={() => handleUserRole(u.id, 'ADMIN')}
+                                className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-extrabold text-[10px] transition cursor-pointer"
+                              >
+                                {t('makeAdmin')}
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleUserRole(u.id, 'CUSTOMER')}
+                                className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-extrabold text-[10px] transition cursor-pointer"
+                              >
+                                {t('revokeAdmin')}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

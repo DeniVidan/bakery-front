@@ -60,6 +60,13 @@ export default function OverviewTab({
     return localStorage.getItem('enableRatioAutoCalc') === 'true';
   });
 
+  // Level 2: Interactive Sourdough Formula & Hydration Simulator State
+  const [showFormulaSim, setShowFormulaSim] = useState(false);
+  const [simFlourKg, setSimFlourKg] = useState(10.0);
+  const [simHydration, setSimHydration] = useState(75);
+  const [simStarterPct, setSimStarterPct] = useState(20);
+  const [simSaltPct, setSimSaltPct] = useState(2.0);
+
   useEffect(() => {
     localStorage.setItem('enableTempCalibrator', enableTempCalibrator);
   }, [enableTempCalibrator]);
@@ -754,6 +761,18 @@ export default function OverviewTab({
           </div>
 
           <button
+            onClick={() => setShowFormulaSim(!showFormulaSim)}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition duration-150 active:scale-95 shadow-sm cursor-pointer ${
+              showFormulaSim
+                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black shadow-amber-500/20'
+                : 'bg-white/70 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800/80 text-slate-700 dark:text-slate-300 hover:border-amber-500/50'
+            }`}
+          >
+            <span>⚖️</span>
+            <span>{showFormulaSim ? 'Hide Formula Simulator' : 'Dough Formula Simulator'}</span>
+          </button>
+
+          <button
             onClick={loadAllData}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition duration-150 active:scale-95 shadow-sm"
           >
@@ -772,6 +791,170 @@ export default function OverviewTab({
           )}
         </div>
       </div>
+
+      {/* ─── LEVEL 2: INTERACTIVE BAKER'S PERCENTAGE & HYDRATION FORMULA SIMULATOR ─── */}
+      {showFormulaSim && (() => {
+        const flourG = simFlourKg * 1000;
+        const waterG = (flourG * simHydration) / 100;
+        const starterG = (flourG * simStarterPct) / 100;
+        const saltG = (flourG * simSaltPct) / 100;
+        const totalDoughG = flourG + waterG + starterG + saltG;
+        const estLoaves = (totalDoughG / 820).toFixed(1);
+
+        const flourPct = (flourG / totalDoughG) * 100;
+        const waterPct = (waterG / totalDoughG) * 100;
+        const starterPct = (starterG / totalDoughG) * 100;
+        const saltPct = (saltG / totalDoughG) * 100;
+
+        return (
+          <div className="glass-panel rounded-3xl p-6 border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-slate-900/60 to-blue-500/10 shadow-xl space-y-6 no-print animate-modal-pop">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">⚖️</span>
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-800 dark:text-white">
+                    Interactive Baker's Percentage & Hydration Simulator
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                    LIVE CALC
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                  Adjust target flour batch size and Baker's Percentages in real time to simulate exact dough weight and loaf yield.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowFormulaSim(false)}
+                className="text-xs text-slate-400 hover:text-white font-bold px-2.5 py-1 rounded-lg hover:bg-white/10 transition"
+              >
+                ✕ Close Simulator
+              </button>
+            </div>
+
+            {/* Range Sliders Controls */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Total Flour Slider */}
+              <div className="space-y-2 saas-card p-4">
+                <div className="flex justify-between items-center text-xs font-bold">
+                  <span className="text-slate-400 uppercase tracking-wider text-[10px]">Total Flour Weight</span>
+                  <span className="font-mono text-amber-500 font-black text-sm">{simFlourKg.toFixed(1)} kg</span>
+                </div>
+                <input
+                  type="range"
+                  min="1.0"
+                  max="50.0"
+                  step="0.5"
+                  value={simFlourKg}
+                  onChange={(e) => setSimFlourKg(parseFloat(e.target.value))}
+                  className="saas-slider"
+                />
+                <span className="text-[10px] text-slate-400 block text-right font-mono">100.0% Base</span>
+              </div>
+
+              {/* Hydration % Slider */}
+              <div className="space-y-2 saas-card p-4">
+                <div className="flex justify-between items-center text-xs font-bold">
+                  <span className="text-slate-400 uppercase tracking-wider text-[10px]">Hydration %</span>
+                  <span className="font-mono text-blue-500 font-black text-sm">{simHydration}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="60"
+                  max="90"
+                  step="1"
+                  value={simHydration}
+                  onChange={(e) => setSimHydration(parseInt(e.target.value, 10))}
+                  className="saas-slider"
+                />
+                <span className="text-[10px] text-slate-400 block text-right font-mono">{(waterG / 1000).toFixed(2)} kg Water</span>
+              </div>
+
+              {/* Starter % Slider */}
+              <div className="space-y-2 saas-card p-4">
+                <div className="flex justify-between items-center text-xs font-bold">
+                  <span className="text-slate-400 uppercase tracking-wider text-[10px]">Levain / Starter %</span>
+                  <span className="font-mono text-amber-600 font-black text-sm">{simStarterPct}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="35"
+                  step="1"
+                  value={simStarterPct}
+                  onChange={(e) => setSimStarterPct(parseInt(e.target.value, 10))}
+                  className="saas-slider"
+                />
+                <span className="text-[10px] text-slate-400 block text-right font-mono">{starterG} g Levain</span>
+              </div>
+
+              {/* Salt % Slider */}
+              <div className="space-y-2 saas-card p-4">
+                <div className="flex justify-between items-center text-xs font-bold">
+                  <span className="text-slate-400 uppercase tracking-wider text-[10px]">Salt %</span>
+                  <span className="font-mono text-emerald-500 font-black text-sm">{simSaltPct.toFixed(1)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="1.0"
+                  max="3.5"
+                  step="0.1"
+                  value={simSaltPct}
+                  onChange={(e) => setSimSaltPct(parseFloat(e.target.value))}
+                  className="saas-slider"
+                />
+                <span className="text-[10px] text-slate-400 block text-right font-mono">{saltG} g Salt</span>
+              </div>
+            </div>
+
+            {/* Calculated Weight Summary Pills */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-center">
+                <span className="text-[9px] uppercase font-bold text-amber-600 dark:text-amber-400 block">Flour Weight</span>
+                <span className="font-mono text-base font-black text-slate-800 dark:text-slate-100">{(flourG / 1000).toFixed(2)} kg</span>
+              </div>
+              <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl text-center">
+                <span className="text-[9px] uppercase font-bold text-blue-600 dark:text-blue-400 block">Water Weight</span>
+                <span className="font-mono text-base font-black text-slate-800 dark:text-slate-100">{(waterG / 1000).toFixed(2)} kg</span>
+              </div>
+              <div className="p-3 bg-orange-500/10 border border-orange-500/20 rounded-xl text-center">
+                <span className="text-[9px] uppercase font-bold text-orange-600 dark:text-orange-400 block">Levain Weight</span>
+                <span className="font-mono text-base font-black text-slate-800 dark:text-slate-100">{(starterG / 1000).toFixed(2)} kg</span>
+              </div>
+              <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-center">
+                <span className="text-[9px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block">Salt Weight</span>
+                <span className="font-mono text-base font-black text-slate-800 dark:text-slate-100">{saltG} g</span>
+              </div>
+            </div>
+
+            {/* Total Dough Composition Bar & Est Loaf Yield */}
+            <div className="p-4 bg-slate-950/60 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-black">
+                <span className="text-slate-300 uppercase tracking-wider">Total Batch Mass:</span>
+                <span className="font-mono text-emerald-400 text-base font-black">
+                  {(totalDoughG / 1000).toFixed(2)} kg total dough (~{estLoaves} loaves @ 820g)
+                </span>
+              </div>
+
+              {/* Visual Composition Stacked Bar */}
+              <div className="h-4 w-full bg-slate-900 rounded-full overflow-hidden flex border border-slate-800 p-0.5 gap-0.5">
+                <div style={{ width: `${flourPct}%` }} className="bg-amber-500 h-full rounded-l-full" title={`Flour: ${flourPct.toFixed(1)}%`} />
+                <div style={{ width: `${waterPct}%` }} className="bg-blue-500 h-full" title={`Water: ${waterPct.toFixed(1)}%`} />
+                <div style={{ width: `${starterPct}%` }} className="bg-orange-500 h-full" title={`Starter: ${starterPct.toFixed(1)}%`} />
+                <div style={{ width: `${saltPct}%` }} className="bg-emerald-500 h-full rounded-r-full" title={`Salt: ${saltPct.toFixed(1)}%`} />
+              </div>
+
+              <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 pt-1 flex-wrap gap-2">
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> Flour ({flourPct.toFixed(1)}%)</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span> Water ({waterPct.toFixed(1)}%)</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span> Starter ({starterPct.toFixed(1)}%)</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Salt ({saltPct.toFixed(1)}%)</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* CONDITIONAL BODY LOADING / EMPTY / MAIN CONTENT */}
       {loading ? (
@@ -1646,31 +1829,32 @@ export default function OverviewTab({
                       {/* Calculation Results splits */}
                       <div className="grid grid-cols-1 gap-4 pt-1">
                         {!enableRatioAutoCalc ? (
-                          /* Mode OFF: Direct Inactive Seed Input -> Calculates Flour & Water to reach Batch Target */
+                          /* Mode OFF: User defines total starter in jar -> system calculates how much seed to put in feeding bowl + flour + water */
                           (() => {
-                            const neededAddition = Math.max(0, totalTarget - seedVal);
+                            const seedInJar = seedVal;
+                            // Target 1:1:1 split for feeding, or use all seed if jar has less than ideal 1/3 share
+                            const idealSeed = Math.floor(totalTarget / 3);
+                            const starterToUse = seedInJar > 0 ? Math.min(seedInJar, idealSeed > 0 ? idealSeed : seedInJar) : 0;
+                            const neededAddition = Math.max(0, totalTarget - starterToUse);
                             const feedFlour = Math.ceil(neededAddition / 2);
                             const feedWater = Math.ceil(neededAddition / 2);
-                            const totalYield = seedVal + feedFlour + feedWater;
-                            const isExcess = seedVal >= totalTarget;
-                            const resultingRatio = seedVal > 0 
-                              ? `1 : ${(feedFlour / seedVal).toFixed(1)} : ${(feedWater / seedVal).toFixed(1)}`
-                              : 'N/A';
+                            const totalYield = starterToUse + feedFlour + feedWater;
+                            const leftoverInJar = Math.max(0, seedInJar - starterToUse);
 
                             return (
                               <div className="p-5 rounded-2xl border border-blue-500/15 bg-blue-500/5 dark:bg-blue-950/10 space-y-4 animate-rise">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <span className="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 block">
-                                    ⚖️ Fixed Seed Weight Feed ({seedVal}g seed in jar)
+                                    ⚖️ Fixed Seed Weight Feed ({seedInJar}g available in jar)
                                   </span>
                                   <span className="text-xs font-extrabold text-blue-500 bg-blue-500/10 px-2.5 py-1 rounded border border-blue-500/20">
                                     AUTO-RATIO OFF
                                   </span>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-700 dark:text-slate-200">
-                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200/50 dark:border-slate-800/60 flex justify-between items-center">
-                                    <span className="text-xs font-bold text-slate-500">🧪 {t('starterSeedInput', { defaultValue: 'Starter Seed In Jar' })}:</span>
-                                    <strong className="font-mono text-slate-900 dark:text-slate-100 text-xl font-black">{seedVal} g</strong>
+                                  <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-blue-500/30 flex justify-between items-center">
+                                    <span className="text-xs font-bold text-slate-500">🧪 {t('starterSeedInput', { defaultValue: 'Take Seed From Jar' })}:</span>
+                                    <strong className="font-mono text-blue-600 dark:text-blue-400 text-xl font-black">{starterToUse} g</strong>
                                   </div>
                                   <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-blue-500/30 flex justify-between items-center">
                                     <span className="text-xs font-bold text-slate-500">🥖 {t('addFlourRatio', { defaultValue: 'Add Flour' })}:</span>
@@ -1694,21 +1878,15 @@ export default function OverviewTab({
                                     <strong className="font-mono text-blue-600 dark:text-blue-400 text-xl font-black">{feedWater} g</strong>
                                   </div>
                                   <div className="p-3 bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200/50 dark:border-slate-800/60 flex justify-between items-center">
-                                    <span className="text-xs font-bold text-slate-500">📈 {t('totalYieldProduced', { defaultValue: 'Total Starter Produced' })}:</span>
-                                    <strong className="font-mono text-blue-600 dark:text-blue-400 text-xl font-black">{totalYield} g</strong>
+                                    <span className="text-xs font-bold text-slate-500">📈 {t('totalYieldProduced', { defaultValue: 'Total Levain Produced' })}:</span>
+                                    <strong className="font-mono text-emerald-600 dark:text-emerald-400 text-xl font-black">{totalYield} g</strong>
                                   </div>
                                 </div>
 
                                 {!isProMode && (
-                                  isExcess ? (
-                                    <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-center text-xs text-amber-600 dark:text-amber-400 leading-normal font-semibold">
-                                      ✨ <strong>Starter Already Sufficient:</strong> Your inactive starter in jar ({seedVal}g) already meets or exceeds your {totalTarget}g total target. No extra flour or water required.
-                                    </div>
-                                  ) : (
-                                    <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-center text-xs text-emerald-700 dark:text-emerald-400 leading-normal font-semibold">
-                                      ✨ <strong>Exact Match:</strong> Adding {feedFlour}g flour and {feedWater}g water to your {seedVal}g seed produces exactly {totalYield}g starter — covering your {scaledTarget}g batch requirement plus {reserveVal}g jar reserve.
-                                    </div>
-                                  )
+                                  <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-center text-xs text-emerald-700 dark:text-emerald-400 leading-normal font-semibold">
+                                    ✨ <strong>Feeding Mix:</strong> Taking {starterToUse}g seed from your {seedInJar}g jar + {feedFlour}g flour + {feedWater}g water produces exactly {totalYield}g fresh levain ({leftoverInJar}g left in jar).
+                                  </div>
                                 )}
                               </div>
                             );

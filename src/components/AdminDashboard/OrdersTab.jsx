@@ -1168,7 +1168,7 @@ export default function OrdersTab({
             <div className="shrink-0 bg-slate-900 dark:bg-slate-950 p-6 text-white flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black uppercase tracking-wide flex items-center gap-2">
-                  <Edit3 size={18} className="text-bakery-400" />
+                  <Edit3 size={18} className="text-amber-400" />
                   Edit Order #{editingOrder.id.slice(0, 8).toUpperCase()}
                 </h3>
                 <p className="text-[11px] text-slate-400 mt-1 font-medium">
@@ -1204,7 +1204,7 @@ export default function OrdersTab({
                   return (
                     <div
                       key={item.id}
-                      className="p-4 bg-slate-50 dark:bg-slate-950/30 border border-slate-200/60 dark:border-slate-850 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="p-4 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/60 dark:border-slate-800 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="min-w-0 flex-1">
                         <span className="font-extrabold text-slate-800 dark:text-slate-100 text-xs block truncate">
@@ -1233,14 +1233,14 @@ export default function OrdersTab({
                               const newQty = e.target.value;
                               setEditItemsList(prev => prev.map((it, idx) => idx === index ? { ...it, quantity: newQty } : it));
                             }}
-                            className="w-full text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-bakery-500 shadow-inner"
+                            className="w-full text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500 shadow-inner"
                           />
                         </div>
 
                         {/* Price Override Field */}
                         <div className="flex flex-col gap-1 w-28">
                           <label className="text-[9px] uppercase font-black text-slate-400 tracking-wider flex items-center gap-0.5">
-                            <Tag size={9} /> Override Price (€)
+                            <Tag size={9} /> Override (€)
                           </label>
                           <input
                             type="text"
@@ -1248,12 +1248,11 @@ export default function OrdersTab({
                             value={item.priceOverride}
                             onChange={(e) => {
                               const inputVal = e.target.value;
-                              // Allow decimals and clear
                               if (inputVal === '' || /^\d*\.?\d*$/.test(inputVal)) {
                                 setEditItemsList(prev => prev.map((it, idx) => idx === index ? { ...it, priceOverride: inputVal } : it));
                               }
                             }}
-                            className="w-full text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-bakery-500 shadow-inner"
+                            className="w-full text-xs p-2 border rounded-xl bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-amber-500 shadow-inner"
                           />
                         </div>
 
@@ -1272,7 +1271,7 @@ export default function OrdersTab({
             </div>
 
             {/* Modal Footer */}
-            <div className="shrink-0 bg-slate-50 dark:bg-slate-950/60 p-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-4">
+            <div className="bg-slate-50 dark:bg-slate-950/80 p-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-4 shrink-0">
               <div className="text-left">
                 <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Live Calculated Total</span>
                 <span className="text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
@@ -1292,7 +1291,7 @@ export default function OrdersTab({
                   type="button"
                   onClick={() => setEditingOrder(null)}
                   disabled={isSavingEdit}
-                  className="py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-extrabold text-[11px] text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 transition"
+                  className="py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-extrabold text-[11px] text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1300,7 +1299,6 @@ export default function OrdersTab({
                   type="button"
                   disabled={isSavingEdit}
                   onClick={async () => {
-                    // Validation
                     const hasInvalidQty = editItemsList.some(item => {
                       const q = parseInt(item.quantity, 10);
                       return isNaN(q) || q < 1;
@@ -1332,11 +1330,11 @@ export default function OrdersTab({
                       setIsSavingEdit(false);
                     }
                   }}
-                  className="py-2.5 px-5 rounded-xl bg-gradient-to-r from-bakery-500 to-bakery-600 text-white font-black text-[11px] uppercase tracking-wider shadow shadow-bakery-500/20 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50 flex items-center gap-1.5"
+                  className="py-2.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[11px] uppercase tracking-wider shadow transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSavingEdit ? (
                     <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <div className="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
                       Saving...
                     </>
                   ) : (
